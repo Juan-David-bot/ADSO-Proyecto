@@ -1,0 +1,73 @@
+
+/* Importar tipografías */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap');
+
+/* Variables globales de PetZone */
+:root {
+    --color-primario: #173B63;
+    --color-secundario: #FF914D;
+    --color-fondo: #F4F7FB;
+    --color-blanco: #FFFFFF;
+    --color-texto: #263238;
+    --color-texto-secundario: #64748B;
+    --color-borde: #E2E8F0;
+
+    --fuente-titulos: 'Poppins', sans-serif;
+    --fuente-textos: 'Inter', sans-serif;
+
+    --radio-borde: 12px;
+    --sombra: 0 4px 15px rgba(0, 0, 0, 0.08);
+    --transicion: 0.3s ease;
+}
+
+/* Reiniciar estilos del navegador */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Estilos generales */
+body {
+    font-family: var(--fuente-textos);
+    background-color: var(--color-fondo);
+    color: var(--color-texto);
+    line-height: 1.6;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: var(--fuente-titulos);
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+button, input, select, textarea {
+    font-family: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+img {
+    max-width: 100%;
+    display: block;
+}
+
+ul {
+    list-style: none;
+}
+
+#app {
+    min-height: 100vh;
+}
+
+/* Contenedor reutilizable */
+.contenedor {
+    width: 92%;
+    max-width: 1320px;
+    margin: 0 auto;
+}
