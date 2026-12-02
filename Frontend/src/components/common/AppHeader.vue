@@ -1,3 +1,4 @@
+
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -13,10 +14,11 @@ import {
 const busqueda = ref('')
 const router = useRouter()
 
-function irRegistro() {
-    router.push('/registro')
+function irLogin() {
+    router.push('/login')
 }
 </script>
+
 
 <template>
 
@@ -52,7 +54,7 @@ function irRegistro() {
             <!-- Opciones del usuario -->
             <div class="acciones">
 
-                <button class="accion" type="button" @click="irRegistro">
+                <button class="accion" type="button" @click="irLogin">
                     <UserRound :size="26" />
                     <span>Mi cuenta</span>
                 </button>

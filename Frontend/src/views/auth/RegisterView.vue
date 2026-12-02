@@ -1,5 +1,6 @@
 
 <script setup>
+import { RouterLink } from 'vue-router'
 import RegisterForm from '../../components/auth/RegisterForm.vue'
 </script>
 
@@ -17,8 +18,13 @@ import RegisterForm from '../../components/auth/RegisterForm.vue'
         <RegisterForm />
 
         <p class="iniciar-sesion">
+
             ¿Ya tienes una cuenta?
-            <span>Inicia sesión</span>
+
+            <RouterLink to="/login">
+                Inicia sesión
+            </RouterLink>
+
         </p>
 
     </section>
@@ -46,9 +52,15 @@ import RegisterForm from '../../components/auth/RegisterForm.vue'
     font-size: 14px;
 }
 
-.iniciar-sesion span {
+.iniciar-sesion a {
     color: var(--color-primario);
     font-weight: 700;
+    transition: var(--transicion);
+}
+
+.iniciar-sesion a:hover {
+    color: var(--color-secundario);
+    text-decoration: underline;
 }
 
 </style>

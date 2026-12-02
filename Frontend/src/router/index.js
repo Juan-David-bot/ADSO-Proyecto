@@ -8,6 +8,7 @@ import AuthLayout from '../layouts/AuthLayout.vue'
 // Vistas
 import HomeView from '../views/HomeView.vue'
 import RegisterView from '../views/auth/RegisterView.vue'
+import LoginView from '../views/auth/LoginView.vue'
 
 const router = createRouter({
 
@@ -42,6 +43,12 @@ const router = createRouter({
                     path: 'registro',
                     name: 'registro',
                     component: RegisterView
+                },
+
+                {
+                    path: 'login',
+                    name: 'login',
+                    component: LoginView
                 }
 
             ]
