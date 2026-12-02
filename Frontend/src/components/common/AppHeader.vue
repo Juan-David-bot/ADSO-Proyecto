@@ -1,5 +1,7 @@
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+
 import {
     PawPrint,
     Search,
@@ -9,6 +11,11 @@ import {
 } from 'lucide-vue-next'
 
 const busqueda = ref('')
+const router = useRouter()
+
+function irRegistro() {
+    router.push('/registro')
+}
 </script>
 
 <template>
@@ -45,7 +52,7 @@ const busqueda = ref('')
             <!-- Opciones del usuario -->
             <div class="acciones">
 
-                <button class="accion" type="button">
+                <button class="accion" type="button" @click="irRegistro">
                     <UserRound :size="26" />
                     <span>Mi cuenta</span>
                 </button>
