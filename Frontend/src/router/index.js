@@ -7,7 +7,7 @@ import AuthLayout from '../layouts/AuthLayout.vue'
 import AdminLayout from '../layouts/AdminLayout.vue'
 import AdminAuthLayout from '../layouts/AdminAuthLayout.vue'
 
-// Vistas del cliente
+// Cliente
 import HomeView from '../views/HomeView.vue'
 import ProductsView from '../views/products/ProductsView.vue'
 import ProductDetailView from '../views/products/ProductDetailView.vue'
@@ -24,7 +24,7 @@ import AdoptionView from '../views/adoption/AdoptionView.vue'
 import AdoptionDetailView from '../views/adoption/AdoptionDetailView.vue'
 import AdoptionRequestView from '../views/adoption/AdoptionRequestView.vue'
 
-// Autenticación del cliente
+// Autenticación
 import RegisterView from '../views/auth/RegisterView.vue'
 import LoginView from '../views/auth/LoginView.vue'
 
@@ -32,6 +32,7 @@ import LoginView from '../views/auth/LoginView.vue'
 import AdminDashboardView from '../views/admin/AdminDashboardView.vue'
 import AdminLoginView from '../views/admin/AdminLoginView.vue'
 import AdminClientsView from '../views/admin/AdminClientsView.vue'
+import AdminEmployeesView from '../views/admin/AdminEmployeesView.vue'
 
 // Stores
 import { useAuthStore } from '../stores/auth'
@@ -42,13 +43,11 @@ const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
 
     scrollBehavior(to, from, savedPosition) {
-
         if (savedPosition) {
             return savedPosition
         }
 
         return { top: 0 }
-
     },
 
     routes: [
@@ -207,6 +206,15 @@ const router = createRouter({
                         titulo: 'Gestión de clientes',
                         permiso: 'clientes'
                     }
+                },
+                {
+                    path: 'empleados',
+                    name: 'admin-empleados',
+                    component: AdminEmployeesView,
+                    meta: {
+                        titulo: 'Gestión de empleados',
+                        permiso: 'empleados'
+                    }
                 }
             ]
         }
@@ -215,8 +223,7 @@ const router = createRouter({
 
 })
 
-// PROTECCIÓN DE RUTAS
-
+// Protección de rutas
 router.beforeEach((to) => {
 
     const auth = useAuthStore()
@@ -226,22 +233,18 @@ router.beforeEach((to) => {
     if (to.meta.requiereAdminAuth) {
 
         if (!adminAuth.autenticado) {
-
             return {
                 name: 'admin-login'
             }
-
         }
 
         if (
             to.meta.permiso &&
             !adminAuth.tienePermiso(to.meta.permiso)
         ) {
-
             return {
                 name: 'admin-dashboard'
             }
-
         }
 
     }
@@ -251,11 +254,9 @@ router.beforeEach((to) => {
         to.meta.soloInvitadosAdmin &&
         adminAuth.autenticado
     ) {
-
         return {
             name: 'admin-dashboard'
         }
-
     }
 
     // Rutas protegidas del cliente
@@ -265,7 +266,6 @@ router.beforeEach((to) => {
     ) {
 
         if (to.name === 'agendar-cita') {
-
             return {
                 name: 'login',
                 query: {
@@ -276,11 +276,9 @@ router.beforeEach((to) => {
                         : {})
                 }
             }
-
         }
 
         if (to.name === 'solicitar-adopcion') {
-
             return {
                 name: 'login',
                 query: {
@@ -288,7 +286,6 @@ router.beforeEach((to) => {
                     mascota: String(to.params.id)
                 }
             }
-
         }
 
         return {
@@ -302,11 +299,9 @@ router.beforeEach((to) => {
         to.meta.soloInvitados &&
         auth.autenticado
     ) {
-
         return {
             name: 'perfil'
         }
-
     }
 
     return true

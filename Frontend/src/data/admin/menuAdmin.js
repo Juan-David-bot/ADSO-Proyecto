@@ -83,7 +83,7 @@ export const gruposMenuAdmin = [
                 icono: Contact,
                 ruta: '/admin/empleados',
                 permiso: 'empleados',
-                habilitado: false
+                habilitado: true
             }
         ]
     },
