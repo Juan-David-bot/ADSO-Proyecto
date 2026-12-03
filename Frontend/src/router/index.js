@@ -36,12 +36,13 @@ import AdminEmployeesView from '../views/admin/AdminEmployeesView.vue'
 import AdminCategoriesView from '../views/admin/AdminCategoriesView.vue'
 import AdminProductsView from '../views/admin/AdminProductsView.vue'
 import AdminInventoryView from '../views/admin/AdminInventoryView.vue'
+import AdminOrdersView from '../views/admin/AdminOrdersView.vue'
+import AdminPaymentsView from '../views/admin/AdminPaymentsView.vue'
 
 // Stores
 import { useAuthStore } from '../stores/auth'
 import { useAdminAuthStore } from '../stores/adminAuth'
 
-// Generar rutas administrativas
 function rutaAdmin(path, component, titulo) {
     return {
         path,
@@ -65,6 +66,7 @@ const router = createRouter({
     routes: [
 
         // FRONTEND DEL CLIENTE
+
         {
             path: '/',
             component: MainLayout,
@@ -131,6 +133,7 @@ const router = createRouter({
         },
 
         // AUTENTICACIÓN DEL CLIENTE
+
         {
             path: '/',
             component: AuthLayout,
@@ -151,6 +154,7 @@ const router = createRouter({
         },
 
         // LOGIN ADMINISTRATIVO
+
         {
             path: '/admin/login',
             component: AdminAuthLayout,
@@ -168,6 +172,7 @@ const router = createRouter({
         },
 
         // PANEL ADMINISTRATIVO
+
         {
             path: '/admin',
             component: AdminLayout,
@@ -176,6 +181,7 @@ const router = createRouter({
                 administrativo: true
             },
             children: [
+
                 {
                     path: '',
                     redirect: { name: 'admin-dashboard' }
@@ -215,6 +221,18 @@ const router = createRouter({
                     'inventario',
                     AdminInventoryView,
                     'Gestión de inventario'
+                ),
+
+                rutaAdmin(
+                    'pedidos',
+                    AdminOrdersView,
+                    'Gestión de pedidos'
+                ),
+
+                rutaAdmin(
+                    'pagos',
+                    AdminPaymentsView,
+                    'Gestión de pagos'
                 )
             ]
         }
@@ -222,12 +240,12 @@ const router = createRouter({
 })
 
 // PROTECCIÓN DE RUTAS
+
 router.beforeEach((to) => {
 
     const auth = useAuthStore()
     const adminAuth = useAdminAuthStore()
 
-    // Rutas administrativas
     if (to.meta.requiereAdminAuth) {
 
         if (!adminAuth.autenticado) {
@@ -240,10 +258,8 @@ router.beforeEach((to) => {
         ) {
             return { name: 'admin-dashboard' }
         }
-
     }
 
-    // Login administrativo
     if (
         to.meta.soloInvitadosAdmin &&
         adminAuth.autenticado
@@ -251,7 +267,6 @@ router.beforeEach((to) => {
         return { name: 'admin-dashboard' }
     }
 
-    // Rutas protegidas del cliente
     if (
         to.meta.requiereAuth &&
         !auth.autenticado
@@ -280,10 +295,8 @@ router.beforeEach((to) => {
         }
 
         return { name: 'login' }
-
     }
 
-    // Login del cliente
     if (
         to.meta.soloInvitados &&
         auth.autenticado
@@ -292,7 +305,6 @@ router.beforeEach((to) => {
     }
 
     return true
-
 })
 
 export default router

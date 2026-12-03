@@ -1,7 +1,6 @@
 
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-
 import { useCatalogoStore } from './catalogo'
 import { useAdminAuthStore } from './adminAuth'
 
@@ -10,67 +9,99 @@ export const useInventarioStore = defineStore('inventario', () => {
     const catalogo = useCatalogoStore()
     const adminAuth = useAdminAuthStore()
 
-    // Historial de movimientos de la sesión actual
     const movimientos = ref([])
 
-    // Permisos
-    const puedeGestionar = computed(() => {
-        return adminAuth.autenticado &&
-            adminAuth.tienePermiso('inventario')
-    })
+    const puedeGestionar = computed(() =>
+        adminAuth.autenticado &&
+        adminAuth.tienePermiso('inventario')
+    )
 
-    // Estadísticas
-    const totalUnidades = computed(() => {
-        return catalogo.productos.reduce(
-            (total, producto) => total + producto.stock,
-            0
+    const totalUnidades = computed(() =>
+        catalogo.productos.reduce(
+            (total, producto) => total + producto.stock, 0
         )
-    })
+    )
 
-    const productosStockBajo = computed(() => {
-        return catalogo.productos.filter(
-            producto =>
-                producto.estado === 'activo' &&
-                producto.stock > 0 &&
-                producto.stock <= producto.stockMinimo
+    const productosStockBajo = computed(() =>
+        catalogo.productos.filter(producto =>
+            producto.estado === 'activo' &&
+            producto.stock > 0 &&
+            producto.stock <= producto.stockMinimo
         )
-    })
+    )
 
-    const productosAgotados = computed(() => {
-        return catalogo.productos.filter(
-            producto =>
-                producto.estado === 'activo' &&
-                producto.stock === 0
+    const productosAgotados = computed(() =>
+        catalogo.productos.filter(producto =>
+            producto.estado === 'activo' &&
+            producto.stock === 0
         )
-    })
+    )
 
-    const valorInventario = computed(() => {
-        return catalogo.productos.reduce(
+    const valorInventario = computed(() =>
+        catalogo.productos.reduce(
             (total, producto) =>
-                total + producto.stock * producto.costo,
-            0
+                total + producto.stock * producto.costo, 0
         )
-    })
+    )
 
-    const totalEntradas = computed(() => {
-        return movimientos.value
+    const totalEntradas = computed(() =>
+        movimientos.value
             .filter(item => item.tipo === 'Entrada')
-            .reduce(
-                (total, item) => total + item.cantidad,
-                0
-            )
-    })
+            .reduce((total, item) => total + item.cantidad, 0)
+    )
 
-    const totalSalidas = computed(() => {
-        return movimientos.value
+    const totalSalidas = computed(() =>
+        movimientos.value
             .filter(item => item.tipo === 'Salida')
-            .reduce(
-                (total, item) => total + item.cantidad,
-                0
-            )
-    })
+            .reduce((total, item) => total + item.cantidad, 0)
+    )
 
-    // Registrar movimiento
+    // Función interna para aplicar movimientos validados
+    function aplicarMovimiento(
+        producto,
+        tipo,
+        cantidad,
+        motivo,
+        observaciones,
+        idPedido = null
+    ) {
+
+        const stockAnterior = producto.stock
+
+        const stockNuevo = tipo === 'Entrada'
+            ? stockAnterior + cantidad
+            : stockAnterior - cantidad
+
+        const id = Math.max(
+            0,
+            ...movimientos.value.map(item => item.id)
+        ) + 1
+
+        const movimiento = {
+            id,
+            codigo: `MOV-${String(id).padStart(4, '0')}`,
+            idProducto: producto.id,
+            codigoProducto: producto.codigo,
+            nombreProducto: producto.nombre,
+            tipo,
+            cantidad,
+            motivo,
+            observaciones,
+            stockAnterior,
+            stockNuevo,
+            idPedido,
+            idEmpleado: adminAuth.usuario.id,
+            empleado: adminAuth.nombreCompleto,
+            fecha: new Date().toISOString()
+        }
+
+        producto.stock = stockNuevo
+        movimientos.value.unshift(movimiento)
+
+        return movimiento
+    }
+
+    // Movimientos manuales
     function registrarMovimiento(datos) {
 
         if (!puedeGestionar.value) {
@@ -100,10 +131,7 @@ export const useInventarioStore = defineStore('inventario', () => {
 
         const cantidad = Number(datos.cantidad)
 
-        if (
-            !Number.isSafeInteger(cantidad) ||
-            cantidad <= 0
-        ) {
+        if (!Number.isSafeInteger(cantidad) || cantidad <= 0) {
             return {
                 exito: false,
                 mensaje: 'Ingresa una cantidad entera mayor que cero.'
@@ -147,13 +175,10 @@ export const useInventarioStore = defineStore('inventario', () => {
             }
         }
 
-        if (
-            motivo === 'Ajuste de inventario' &&
-            !observaciones
-        ) {
+        if (motivo === 'Ajuste de inventario' && !observaciones) {
             return {
                 exito: false,
-                mensaje: 'Explica el motivo del ajuste de inventario.'
+                mensaje: 'Explica el motivo del ajuste.'
             }
         }
 
@@ -177,11 +202,9 @@ export const useInventarioStore = defineStore('inventario', () => {
             }
         }
 
-        const stockAnterior = producto.stock
-
         const stockNuevo = datos.tipo === 'Entrada'
-            ? stockAnterior + cantidad
-            : stockAnterior - cantidad
+            ? producto.stock + cantidad
+            : producto.stock - cantidad
 
         if (!Number.isSafeInteger(stockNuevo)) {
             return {
@@ -190,40 +213,172 @@ export const useInventarioStore = defineStore('inventario', () => {
             }
         }
 
-        const id = Math.max(
-            0,
-            ...movimientos.value.map(item => item.id)
-        ) + 1
-
-        // Registrar el movimiento
-        const movimiento = {
-            id,
-            codigo: `MOV-${String(id).padStart(4, '0')}`,
-            idProducto: producto.id,
-            codigoProducto: producto.codigo,
-            nombreProducto: producto.nombre,
-            tipo: datos.tipo,
+        const movimiento = aplicarMovimiento(
+            producto,
+            datos.tipo,
             cantidad,
             motivo,
-            observaciones,
-            stockAnterior,
-            stockNuevo,
-            idEmpleado: adminAuth.usuario.id,
-            empleado: adminAuth.nombreCompleto,
-            fecha: new Date().toISOString()
-        }
-
-        // Actualizar las existencias del catálogo
-        producto.stock = stockNuevo
-
-        movimientos.value.unshift(movimiento)
+            observaciones
+        )
 
         return {
             exito: true,
             mensaje: 'Movimiento registrado correctamente en la demostración.',
             movimiento
         }
+    }
 
+    // Movimientos automáticos de pedidos
+    function registrarMovimientoPedido(pedido, tipo) {
+
+        if (
+            !adminAuth.tienePermiso('pedidos') ||
+            !['Entrada', 'Salida'].includes(tipo)
+        ) {
+            return {
+                exito: false,
+                mensaje: 'Operación no autorizada.'
+            }
+        }
+
+        if (
+            !pedido ||
+            !Number.isSafeInteger(pedido.id) ||
+            !Array.isArray(pedido.detalles) ||
+            !pedido.detalles.length
+        ) {
+            return {
+                exito: false,
+                mensaje: 'Pedido inválido.'
+            }
+        }
+
+        const anteriores = movimientos.value.filter(
+            item => item.idPedido === pedido.id
+        )
+
+        // Evitar descuentos o devoluciones duplicados
+        if (anteriores.some(item => item.tipo === tipo)) {
+            return {
+                exito: false,
+                mensaje: 'Este movimiento ya fue registrado.'
+            }
+        }
+
+        const cantidades = new Map()
+
+        for (const detalle of pedido.detalles) {
+
+            const id = Number(detalle.idProducto)
+            const cantidad = Number(detalle.cantidad)
+
+            if (
+                !Number.isSafeInteger(id) ||
+                !Number.isSafeInteger(cantidad) ||
+                cantidad <= 0
+            ) {
+                return {
+                    exito: false,
+                    mensaje: 'El pedido contiene cantidades inválidas.'
+                }
+            }
+
+            cantidades.set(
+                id,
+                (cantidades.get(id) || 0) + cantidad
+            )
+        }
+
+        // Una devolución debe coincidir con la salida original
+        if (tipo === 'Entrada') {
+
+            const salidas = anteriores.filter(
+                item => item.tipo === 'Salida'
+            )
+
+            const coincide = salidas.length === cantidades.size &&
+                salidas.every(item =>
+                    cantidades.get(item.idProducto) === item.cantidad
+                )
+
+            if (!coincide) {
+                return {
+                    exito: false,
+                    mensaje: 'No existe una salida compatible con la devolución.'
+                }
+            }
+        }
+
+        const operaciones = []
+
+        // Validar todos los productos antes de modificar alguno
+        for (const [id, cantidad] of cantidades) {
+
+            const producto = catalogo.productos.find(
+                item => item.id === id
+            )
+
+            if (!producto) {
+                return {
+                    exito: false,
+                    mensaje: 'Un producto del pedido no existe.'
+                }
+            }
+
+            if (!Number.isSafeInteger(cantidad)) {
+                return {
+                    exito: false,
+                    mensaje: 'Cantidad fuera del límite permitido.'
+                }
+            }
+
+            if (
+                tipo === 'Salida' &&
+                (
+                    producto.estado !== 'activo' ||
+                    catalogo.obtenerCategoria(producto.idCategoria)?.estado !== 'activo' ||
+                    producto.stock < cantidad
+                )
+            ) {
+                return {
+                    exito: false,
+                    mensaje: `Producto no disponible o stock insuficiente: ${producto.nombre}.`
+                }
+            }
+
+            const nuevoStock = tipo === 'Entrada'
+                ? producto.stock + cantidad
+                : producto.stock - cantidad
+
+            if (!Number.isSafeInteger(nuevoStock)) {
+                return {
+                    exito: false,
+                    mensaje: 'La cantidad supera el límite permitido.'
+                }
+            }
+
+            operaciones.push({ producto, cantidad })
+        }
+
+        // Aplicar después de validar el pedido completo
+        for (const operacion of operaciones) {
+
+            aplicarMovimiento(
+                operacion.producto,
+                tipo,
+                operacion.cantidad,
+                tipo === 'Salida'
+                    ? 'Venta de producto'
+                    : 'Cancelación de pedido',
+                `Movimiento automático del pedido ${pedido.codigo}`,
+                pedido.id
+            )
+        }
+
+        return {
+            exito: true,
+            mensaje: 'Existencias actualizadas correctamente.'
+        }
     }
 
     return {
@@ -235,7 +390,7 @@ export const useInventarioStore = defineStore('inventario', () => {
         valorInventario,
         totalEntradas,
         totalSalidas,
-        registrarMovimiento
+        registrarMovimiento,
+        registrarMovimientoPedido
     }
-
 })

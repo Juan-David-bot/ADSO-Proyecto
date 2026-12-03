@@ -38,8 +38,8 @@ export const gruposMenuAdmin = [
             opcion('Productos', Package, 'productos', true),
             opcion('Categorías', Layers, 'categorias', true),
             opcion('Inventario', Warehouse, 'inventario', true),
-            opcion('Pedidos', ShoppingCart, 'pedidos'),
-            opcion('Pagos', CreditCard, 'pagos')
+            opcion('Pedidos', ShoppingCart, 'pedidos', true),
+            opcion('Pagos', CreditCard, 'pagos', true)
         ]
     },
     {
