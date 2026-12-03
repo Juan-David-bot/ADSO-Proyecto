@@ -41,6 +41,8 @@ import AdminPaymentsView from '../views/admin/AdminPaymentsView.vue'
 import AdminVeterinaryView from '../views/admin/AdminVeterinaryView.vue'
 import AdminPetsView from '../views/admin/AdminPetsView.vue'
 import AdminAdoptionsView from '../views/admin/AdminAdoptionsView.vue'
+import AdminReportsView from '../views/admin/AdminReportsView.vue'
+import AdminSettingsView from '../views/admin/AdminSettingsView.vue'
 
 // Stores
 import { useAuthStore } from '../stores/auth'
@@ -66,10 +68,12 @@ const router = createRouter({
     },
 
     routes: [
+
         // FRONTEND DEL CLIENTE
         {
             path: '/',
             component: MainLayout,
+
             children: [
                 {
                     path: '',
@@ -136,6 +140,7 @@ const router = createRouter({
         {
             path: '/',
             component: AuthLayout,
+
             children: [
                 {
                     path: 'registro',
@@ -156,6 +161,7 @@ const router = createRouter({
         {
             path: '/admin/login',
             component: AdminAuthLayout,
+
             children: [
                 {
                     path: '',
@@ -173,10 +179,12 @@ const router = createRouter({
         {
             path: '/admin',
             component: AdminLayout,
+
             meta: {
                 requiereAdminAuth: true,
                 administrativo: true
             },
+
             children: [
                 {
                     path: '',
@@ -203,8 +211,23 @@ const router = createRouter({
 
                 rutaAdmin('mascotas', AdminPetsView, 'Gestión de mascotas'),
 
-                rutaAdmin('adopciones', AdminAdoptionsView, 'Gestión de adopciones')
+                rutaAdmin('adopciones', AdminAdoptionsView, 'Gestión de adopciones'),
+
+                rutaAdmin('reportes', AdminReportsView, 'Reportes y estadísticas'),
+
+                rutaAdmin('configuracion', AdminSettingsView, 'Configuración del sistema'),
+
+                {
+                    path: ':pathMatch(.*)*',
+                    redirect: { name: 'admin-dashboard' }
+                }
             ]
+        },
+
+        // RUTAS NO ENCONTRADAS
+        {
+            path: '/:pathMatch(.*)*',
+            redirect: { name: 'inicio' }
         }
     ]
 })

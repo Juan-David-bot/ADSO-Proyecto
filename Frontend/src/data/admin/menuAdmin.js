@@ -1,4 +1,3 @@
-
 import {
     LayoutDashboard,
     Package,
@@ -15,13 +14,13 @@ import {
     Settings
 } from 'lucide-vue-next'
 
-function opcion(nombre, icono, permiso, habilitado = false) {
+function opcion(nombre, icono, permiso) {
     return {
         nombre,
         icono,
         ruta: `/admin/${permiso}`,
         permiso,
-        habilitado
+        habilitado: true
     }
 }
 
@@ -29,32 +28,32 @@ export const gruposMenuAdmin = [
     {
         titulo: 'GENERAL',
         opciones: [
-            opcion('Dashboard', LayoutDashboard, 'dashboard', true)
+            opcion('Dashboard', LayoutDashboard, 'dashboard')
         ]
     },
     {
         titulo: 'GESTIÓN COMERCIAL',
         opciones: [
-            opcion('Productos', Package, 'productos', true),
-            opcion('Categorías', Layers, 'categorias', true),
-            opcion('Inventario', Warehouse, 'inventario', true),
-            opcion('Pedidos', ShoppingCart, 'pedidos', true),
-            opcion('Pagos', CreditCard, 'pagos', true)
+            opcion('Productos', Package, 'productos'),
+            opcion('Categorías', Layers, 'categorias'),
+            opcion('Inventario', Warehouse, 'inventario'),
+            opcion('Pedidos', ShoppingCart, 'pedidos'),
+            opcion('Pagos', CreditCard, 'pagos')
         ]
     },
     {
         titulo: 'GESTIÓN DE PERSONAS',
         opciones: [
-            opcion('Clientes', Users, 'clientes', true),
-            opcion('Empleados', Contact, 'empleados', true)
+            opcion('Clientes', Users, 'clientes'),
+            opcion('Empleados', Contact, 'empleados')
         ]
     },
     {
         titulo: 'SERVICIOS Y BIENESTAR',
         opciones: [
-            opcion('Veterinaria', Stethoscope, 'veterinaria', true),
-            opcion('Mascotas', PawPrint, 'mascotas', true),
-            opcion('Adopciones', HeartHandshake, 'adopciones', true)
+            opcion('Veterinaria', Stethoscope, 'veterinaria'),
+            opcion('Mascotas', PawPrint, 'mascotas'),
+            opcion('Adopciones', HeartHandshake, 'adopciones')
         ]
     },
     {
