@@ -1,0 +1,257 @@
+
+/* =========================================
+   PETZONE - ESTILOS ADMINISTRATIVOS
+========================================= */
+
+.admin-layout {
+
+    /* Colores principales */
+
+    --admin-primario: #173B63;
+    --admin-primario-oscuro: #102B48;
+    --admin-primario-claro: #315D89;
+    --admin-secundario: #FF914D;
+
+    /* Fondos */
+
+    --admin-fondo: #F1F5F9;
+    --admin-blanco: #FFFFFF;
+    --admin-fondo-suave: #F8FAFC;
+
+    /* Textos */
+
+    --admin-texto: #1E293B;
+    --admin-texto-secundario: #64748B;
+    --admin-texto-claro: #CBD5E1;
+
+    /* Bordes */
+
+    --admin-borde: #E2E8F0;
+
+    /* Estados */
+
+    --admin-exito: #21865C;
+    --admin-error: #DC2626;
+    --admin-advertencia: #D97706;
+    --admin-informacion: #2563EB;
+
+    /* Dimensiones */
+
+    --admin-sidebar-ancho: 265px;
+    --admin-sidebar-colapsado: 80px;
+    --admin-header-alto: 75px;
+
+    /* Apariencia */
+
+    --admin-radio: 12px;
+
+    --admin-sombra:
+        0 4px 15px rgba(15, 23, 42, 0.05);
+
+    --admin-transicion: 0.25s ease;
+
+    min-height: 100vh;
+    background-color: var(--admin-fondo);
+    color: var(--admin-texto);
+
+}
+
+/* Modelo de caja */
+
+.admin-layout,
+.admin-layout *,
+.admin-layout *::before,
+.admin-layout *::after {
+    box-sizing: border-box;
+}
+
+/* Encabezados */
+
+.admin-layout h1,
+.admin-layout h2,
+.admin-layout h3,
+.admin-layout h4 {
+    color: var(--admin-primario);
+    line-height: 1.4;
+}
+
+/* Elementos interactivos */
+
+.admin-layout button,
+.admin-layout input,
+.admin-layout select,
+.admin-layout textarea {
+    font-family: inherit;
+}
+
+.admin-layout button:not(:disabled) {
+    cursor: pointer;
+}
+
+.admin-layout button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.admin-layout a {
+    text-decoration: none;
+}
+
+/* Contenedor de las páginas */
+
+.admin-pagina {
+    width: 100%;
+    min-width: 0;
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+/* Encabezado de página */
+
+.admin-encabezado-pagina {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 28px;
+}
+
+.admin-encabezado-pagina h1 {
+    margin-bottom: 8px;
+    font-size: clamp(25px, 3vw, 32px);
+    font-weight: 800;
+}
+
+.admin-encabezado-pagina p {
+    color: var(--admin-texto-secundario);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+/* Tarjetas administrativas */
+
+.admin-tarjeta {
+    min-width: 0;
+    padding: 24px;
+    background-color: var(--admin-blanco);
+    border: 1px solid var(--admin-borde);
+    border-radius: var(--admin-radio);
+    box-shadow: var(--admin-sombra);
+}
+
+/* Botones generales */
+
+.admin-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 43px;
+    padding: 12px 18px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: var(--admin-transicion);
+}
+
+.admin-btn-primario {
+    background-color: var(--admin-primario);
+    color: var(--admin-blanco);
+}
+
+.admin-btn-primario:hover:not(:disabled) {
+    background-color: var(--admin-primario-oscuro);
+}
+
+.admin-btn-secundario {
+    background-color: var(--admin-blanco);
+    color: var(--admin-primario);
+    border-color: var(--admin-borde);
+}
+
+.admin-btn-secundario:hover:not(:disabled) {
+    background-color: var(--admin-fondo);
+}
+
+.admin-btn-peligro {
+    background-color: var(--admin-error);
+    color: var(--admin-blanco);
+}
+
+.admin-btn-peligro:hover:not(:disabled) {
+    background-color: #B91C1C;
+}
+
+/* Campos de formularios */
+
+.admin-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.admin-campo label {
+    color: var(--admin-texto);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.admin-campo input,
+.admin-campo select,
+.admin-campo textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 12px 14px;
+    background-color: var(--admin-blanco);
+    color: var(--admin-texto);
+    border: 1px solid var(--admin-borde);
+    border-radius: 8px;
+    font-size: 13px;
+    outline: none;
+    transition: var(--admin-transicion);
+}
+
+.admin-campo input:focus,
+.admin-campo select:focus,
+.admin-campo textarea:focus {
+    border-color: var(--admin-primario);
+    box-shadow: 0 0 0 3px rgba(23, 59, 99, 0.08);
+}
+
+/* Accesibilidad */
+
+.admin-layout button:focus-visible,
+.admin-layout a:focus-visible {
+    outline: 2px solid var(--admin-secundario);
+    outline-offset: 3px;
+}
+
+/* Responsive */
+
+@media (max-width: 600px) {
+
+    .admin-tarjeta {
+        padding: 17px;
+    }
+
+    .admin-encabezado-pagina {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .admin-layout *,
+    .admin-layout *::before,
+    .admin-layout *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+
+}

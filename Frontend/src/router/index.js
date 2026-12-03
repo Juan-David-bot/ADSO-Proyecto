@@ -4,6 +4,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 // Layouts
 import MainLayout from '../layouts/MainLayout.vue'
 import AuthLayout from '../layouts/AuthLayout.vue'
+import AdminLayout from '../layouts/AdminLayout.vue'
 
 // Vistas principales
 import HomeView from '../views/HomeView.vue'
@@ -22,9 +23,12 @@ import AdoptionView from '../views/adoption/AdoptionView.vue'
 import AdoptionDetailView from '../views/adoption/AdoptionDetailView.vue'
 import AdoptionRequestView from '../views/adoption/AdoptionRequestView.vue'
 
-// Autenticación
+// Autenticación del cliente
 import RegisterView from '../views/auth/RegisterView.vue'
 import LoginView from '../views/auth/LoginView.vue'
+
+// Administración
+import AdminDashboardView from '../views/admin/AdminDashboardView.vue'
 
 // Store
 import { useAuthStore } from '../stores/auth'
@@ -44,6 +48,10 @@ const router = createRouter({
     },
 
     routes: [
+
+        // ==================================
+        // FRONTEND DEL CLIENTE
+        // ==================================
 
         {
             path: '/',
@@ -130,6 +138,10 @@ const router = createRouter({
 
         },
 
+        // ==================================
+        // AUTENTICACIÓN DEL CLIENTE
+        // ==================================
+
         {
             path: '/',
             component: AuthLayout,
@@ -156,6 +168,38 @@ const router = createRouter({
 
             ]
 
+        },
+
+        // ==================================
+        // PANEL ADMINISTRATIVO
+        // ==================================
+
+        {
+            path: '/admin',
+            component: AdminLayout,
+
+            children: [
+
+                {
+                    path: '',
+                    redirect: {
+                        name: 'admin-dashboard'
+                    }
+                },
+
+                {
+                    path: 'dashboard',
+                    name: 'admin-dashboard',
+                    component: AdminDashboardView,
+
+                    meta: {
+                        titulo: 'Dashboard',
+                        administrativo: true
+                    }
+                }
+
+            ]
+
         }
 
     ]
@@ -167,7 +211,7 @@ router.beforeEach((to) => {
 
     const auth = useAuthStore()
 
-    // Rutas que requieren autenticación
+    // Rutas del cliente que requieren autenticación
     if (to.meta.requiereAuth && !auth.autenticado) {
 
         // Veterinaria
@@ -220,6 +264,9 @@ router.beforeEach((to) => {
         }
 
     }
+
+    // La autenticación administrativa será
+    // incorporada en el siguiente módulo.
 
     return true
 
