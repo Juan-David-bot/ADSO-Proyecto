@@ -1,19 +1,31 @@
 
 <script setup>
+import { computed } from 'vue'
+
 import {
     PawPrint,
     CalendarDays,
-    DollarSign,
-    ShoppingCart,
-    HeartHandshake,
-    Package,
-    Users,
-    Contact,
-    ShoppingBag,
-    Stethoscope,
-    ArrowRight,
+    ShieldCheck,
     Info
 } from 'lucide-vue-next'
+
+// Componentes del Dashboard
+import DashboardIndicators from '../../components/admin/dashboard/DashboardIndicators.vue'
+import DashboardChart from '../../components/admin/dashboard/DashboardChart.vue'
+import DashboardActivity from '../../components/admin/dashboard/DashboardActivity.vue'
+
+// Store administrativo
+import { useAdminAuthStore } from '../../stores/adminAuth'
+
+// Datos de demostración
+import { obtenerDashboard } from '../../data/dashboardAdmin'
+
+const adminAuth = useAdminAuthStore()
+
+// Dashboard según el empleado autenticado
+const dashboard = computed(() => {
+    return obtenerDashboard(adminAuth.usuario)
+})
 
 // Fecha actual
 const fechaActual = new Intl.DateTimeFormat('es-CO', {
@@ -22,73 +34,14 @@ const fechaActual = new Intl.DateTimeFormat('es-CO', {
     month: 'long',
     year: 'numeric'
 }).format(new Date())
-
-// Indicadores ficticios
-const indicadores = [
-    {
-        titulo: 'Ventas del mes',
-        valor: '$8.450.000',
-        icono: DollarSign,
-        clase: 'verde'
-    },
-    {
-        titulo: 'Pedidos',
-        valor: '124',
-        icono: ShoppingCart,
-        clase: 'azul'
-    },
-    {
-        titulo: 'Citas veterinarias',
-        valor: '38',
-        icono: CalendarDays,
-        clase: 'morado'
-    },
-    {
-        titulo: 'Solicitudes de adopción',
-        valor: '16',
-        icono: HeartHandshake,
-        clase: 'naranja'
-    }
-]
-
-// Módulos pendientes de desarrollo
-const modulos = [
-    {
-        nombre: 'Productos',
-        descripcion: 'Gestiona los productos de la tienda.',
-        icono: Package
-    },
-    {
-        nombre: 'Clientes',
-        descripcion: 'Consulta y administra los clientes.',
-        icono: Users
-    },
-    {
-        nombre: 'Empleados',
-        descripcion: 'Administra el personal de PetZone.',
-        icono: Contact
-    },
-    {
-        nombre: 'Pedidos',
-        descripcion: 'Consulta y gestiona las compras.',
-        icono: ShoppingBag
-    },
-    {
-        nombre: 'Veterinaria',
-        descripcion: 'Gestiona servicios y citas veterinarias.',
-        icono: Stethoscope
-    },
-    {
-        nombre: 'Adopciones',
-        descripcion: 'Administra las solicitudes de adopción.',
-        icono: HeartHandshake
-    }
-]
 </script>
 
 <template>
 
-    <section class="admin-pagina dashboard">
+    <section
+        v-if="dashboard && adminAuth.autenticado"
+        class="admin-pagina dashboard"
+    >
 
         <!-- Encabezado -->
 
@@ -98,9 +51,7 @@ const modulos = [
 
                 <h1>Dashboard</h1>
 
-                <p>
-                    Resumen general de PetZone.
-                </p>
+                <p>{{ dashboard.descripcion }}</p>
 
             </div>
 
@@ -114,32 +65,44 @@ const modulos = [
 
         </div>
 
-        <!-- Bienvenida -->
+        <!-- Banner de bienvenida -->
 
         <section class="banner-bienvenida">
 
             <div class="contenido-banner">
 
                 <span class="etiqueta-banner">
-                    PANEL ADMINISTRATIVO
+
+                    PANEL DE TRABAJO PETZONE
+
                 </span>
 
                 <h2>
-                    ¡Bienvenido a PetZone!
+
+                    ¡Bienvenido, {{ adminAuth.usuario.nombre }}!
+
                 </h2>
 
                 <p>
-                    Gestiona los productos, pedidos, clientes,
-                    servicios veterinarios y adopciones
-                    desde un solo lugar.
+
+                    {{ dashboard.descripcion }}
+
                 </p>
+
+                <div class="rol-usuario">
+
+                    <ShieldCheck :size="17" />
+
+                    {{ adminAuth.nombreRol }}
+
+                </div>
 
             </div>
 
             <div class="icono-banner">
 
                 <PawPrint
-                    :size="100"
+                    :size="95"
                     :stroke-width="1.3"
                 />
 
@@ -151,116 +114,57 @@ const modulos = [
 
         <div class="aviso-demo">
 
-            <Info :size="21" />
+            <Info :size="20" />
 
             <p>
-                El panel se encuentra en desarrollo.
-                Los indicadores presentados son ficticios
-                y todavía no están conectados a la base
-                de datos.
+                Los datos presentados son ficticios.
+                La información se adapta al rol y, cuando
+                corresponde, al empleado autenticado.
+                La conexión real se realizará mediante Spring Boot.
             </p>
 
         </div>
 
         <!-- Indicadores -->
 
-        <div class="grid-indicadores">
+        <DashboardIndicators
+            :indicadores="dashboard.indicadores"
+        />
 
-            <article
-                v-for="indicador in indicadores"
-                :key="indicador.titulo"
-                class="admin-tarjeta tarjeta-indicador"
-            >
+        <!-- Gráficas y actividades -->
 
-                <div
-                    class="icono-indicador"
-                    :class="indicador.clase"
-                >
+        <div class="grid-resumen">
 
-                    <component
-                        :is="indicador.icono"
-                        :size="27"
-                    />
+            <DashboardChart
+                :grafica="dashboard.grafica"
+            />
 
-                </div>
-
-                <div class="datos-indicador">
-
-                    <span>
-                        {{ indicador.titulo }}
-                    </span>
-
-                    <strong>
-                        {{ indicador.valor }}
-                    </strong>
-
-                    <p>
-                        Datos de demostración
-                    </p>
-
-                </div>
-
-            </article>
+            <DashboardActivity
+                :titulo="dashboard.tituloActividad"
+                :actividades="dashboard.actividades"
+            />
 
         </div>
 
-        <!-- Módulos administrativos -->
+    </section>
 
-        <section class="admin-tarjeta seccion-modulos">
+    <section
+        v-else
+        class="admin-pagina"
+    >
 
-            <div class="encabezado-modulos">
+        <div class="admin-tarjeta estado-vacio">
 
-                <h2>Módulos administrativos</h2>
+            <ShieldCheck :size="42" />
 
-                <p>
-                    Accede a las herramientas de gestión
-                    del sistema.
-                </p>
+            <h2>Dashboard no disponible</h2>
 
-            </div>
+            <p>
+                No se encontró información para
+                la sesión administrativa actual.
+            </p>
 
-            <div class="grid-modulos">
-
-                <article
-                    v-for="modulo in modulos"
-                    :key="modulo.nombre"
-                    class="tarjeta-modulo"
-                >
-
-                    <div class="icono-modulo">
-
-                        <component
-                            :is="modulo.icono"
-                            :size="28"
-                        />
-
-                    </div>
-
-                    <h3>
-                        {{ modulo.nombre }}
-                    </h3>
-
-                    <p>
-                        {{ modulo.descripcion }}
-                    </p>
-
-                    <button
-                        type="button"
-                        class="btn-modulo"
-                        disabled
-                    >
-
-                        Próximamente
-
-                        <ArrowRight :size="17" />
-
-                    </button>
-
-                </article>
-
-            </div>
-
-        </section>
+        </div>
 
     </section>
 
@@ -278,7 +182,7 @@ const modulos = [
     margin-bottom: 0;
 }
 
-/* Fecha actual */
+/* Fecha */
 
 .fecha-actual {
     display: flex;
@@ -294,7 +198,7 @@ const modulos = [
     text-transform: capitalize;
 }
 
-/* Banner de bienvenida */
+/* Banner */
 
 .banner-bienvenida {
     display: flex;
@@ -329,6 +233,7 @@ const modulos = [
     color: white;
     font-size: clamp(25px, 3vw, 35px);
     font-weight: 800;
+    overflow-wrap: anywhere;
 }
 
 .banner-bienvenida p {
@@ -336,6 +241,19 @@ const modulos = [
     color: #D6E3F2;
     font-size: 14px;
     line-height: 1.8;
+}
+
+.rol-usuario {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 13px;
+    margin-top: 20px;
+    background-color: rgba(255, 255, 255, 0.12);
+    color: white;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
 }
 
 .icono-banner {
@@ -356,7 +274,7 @@ const modulos = [
     display: flex;
     align-items: flex-start;
     gap: 12px;
-    padding: 17px 20px;
+    padding: 16px 20px;
     background-color: #E8EFF7;
     color: var(--admin-primario);
     border: 1px solid #D6E3F2;
@@ -372,165 +290,39 @@ const modulos = [
     line-height: 1.8;
 }
 
-/* Indicadores */
+/* Resumen */
 
-.grid-indicadores {
+.grid-resumen {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 18px;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 22px;
 }
 
-.tarjeta-indicador {
+/* Estado vacío */
+
+.estado-vacio {
     display: flex;
     flex-direction: column;
-    gap: 18px;
-    padding: 22px;
-}
-
-.icono-indicador {
-    display: flex;
     align-items: center;
-    justify-content: center;
-    width: 54px;
-    height: 54px;
-    border-radius: 12px;
-}
-
-.icono-indicador.verde {
-    background-color: #E8F7EF;
-    color: #21865C;
-}
-
-.icono-indicador.azul {
-    background-color: #E8EFF7;
-    color: #173B63;
-}
-
-.icono-indicador.morado {
-    background-color: #F0EAFE;
-    color: #7546B8;
-}
-
-.icono-indicador.naranja {
-    background-color: #FFF3E8;
-    color: #B85B20;
-}
-
-.datos-indicador {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.datos-indicador span {
-    color: var(--admin-texto-secundario);
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.datos-indicador strong {
+    gap: 15px;
+    padding: 45px 25px;
     color: var(--admin-primario);
-    font-size: clamp(21px, 2vw, 29px);
-    font-weight: 800;
-    overflow-wrap: anywhere;
+    text-align: center;
 }
 
-.datos-indicador p {
-    color: var(--admin-texto-secundario);
-    font-size: 11px;
-}
-
-/* Módulos administrativos */
-
-.encabezado-modulos {
-    padding-bottom: 22px;
-    margin-bottom: 25px;
-    border-bottom: 1px solid var(--admin-borde);
-}
-
-.encabezado-modulos h2 {
-    margin-bottom: 8px;
-    font-size: 21px;
-}
-
-.encabezado-modulos p {
+.estado-vacio p {
     color: var(--admin-texto-secundario);
     font-size: 13px;
-    line-height: 1.7;
-}
-
-.grid-modulos {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
-}
-
-.tarjeta-modulo {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 14px;
-    min-width: 0;
-    padding: 22px;
-    background-color: var(--admin-fondo-suave);
-    border: 1px solid var(--admin-borde);
-    border-radius: 12px;
-    transition: var(--admin-transicion);
-}
-
-.tarjeta-modulo:hover {
-    border-color: #B6C9DF;
-}
-
-.icono-modulo {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 50px;
-    height: 50px;
-    background-color: #E8EFF7;
-    color: var(--admin-primario);
-    border-radius: 10px;
-}
-
-.tarjeta-modulo h3 {
-    font-size: 17px;
-}
-
-.tarjeta-modulo p {
-    color: var(--admin-texto-secundario);
-    font-size: 12px;
     line-height: 1.8;
-}
-
-.btn-modulo {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 14px;
-    margin-top: auto;
-    background-color: white;
-    color: var(--admin-primario);
-    border: 1px solid var(--admin-borde);
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 600;
 }
 
 /* Responsive */
 
-@media (max-width: 1350px) {
+@media (max-width: 1200px) {
 
-    .grid-indicadores {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-}
-
-@media (max-width: 1100px) {
-
-    .grid-modulos {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    .grid-resumen {
+        grid-template-columns: 1fr;
     }
 
 }
@@ -545,28 +337,12 @@ const modulos = [
         display: none;
     }
 
-    .grid-indicadores {
-        gap: 12px;
+    .aviso-demo {
+        padding: 14px;
     }
 
-    .tarjeta-indicador {
-        padding: 16px;
-    }
-
-    .datos-indicador strong {
-        font-size: 21px;
-    }
-
-    .grid-modulos {
-        grid-template-columns: 1fr;
-    }
-
-}
-
-@media (max-width: 380px) {
-
-    .grid-indicadores {
-        grid-template-columns: 1fr;
+    .dashboard {
+        gap: 18px;
     }
 
 }
