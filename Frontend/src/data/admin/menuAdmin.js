@@ -52,8 +52,8 @@ export const gruposMenuAdmin = [
     {
         titulo: 'SERVICIOS Y BIENESTAR',
         opciones: [
-            opcion('Veterinaria', Stethoscope, 'veterinaria'),
-            opcion('Mascotas', PawPrint, 'mascotas'),
+            opcion('Veterinaria', Stethoscope, 'veterinaria', true),
+            opcion('Mascotas', PawPrint, 'mascotas', true),
             opcion('Adopciones', HeartHandshake, 'adopciones')
         ]
     },

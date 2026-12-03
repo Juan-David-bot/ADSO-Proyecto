@@ -38,6 +38,8 @@ import AdminProductsView from '../views/admin/AdminProductsView.vue'
 import AdminInventoryView from '../views/admin/AdminInventoryView.vue'
 import AdminOrdersView from '../views/admin/AdminOrdersView.vue'
 import AdminPaymentsView from '../views/admin/AdminPaymentsView.vue'
+import AdminVeterinaryView from '../views/admin/AdminVeterinaryView.vue'
+import AdminPetsView from '../views/admin/AdminPetsView.vue'
 
 // Stores
 import { useAuthStore } from '../stores/auth'
@@ -176,12 +178,13 @@ const router = createRouter({
         {
             path: '/admin',
             component: AdminLayout,
+
             meta: {
                 requiereAdminAuth: true,
                 administrativo: true
             },
-            children: [
 
+            children: [
                 {
                     path: '',
                     redirect: { name: 'admin-dashboard' }
@@ -233,6 +236,18 @@ const router = createRouter({
                     'pagos',
                     AdminPaymentsView,
                     'Gestión de pagos'
+                ),
+
+                rutaAdmin(
+                    'veterinaria',
+                    AdminVeterinaryView,
+                    'Gestión veterinaria'
+                ),
+
+                rutaAdmin(
+                    'mascotas',
+                    AdminPetsView,
+                    'Gestión de mascotas'
                 )
             ]
         }
@@ -245,6 +260,8 @@ router.beforeEach((to) => {
 
     const auth = useAuthStore()
     const adminAuth = useAdminAuthStore()
+
+    // Rutas administrativas
 
     if (to.meta.requiereAdminAuth) {
 
@@ -260,12 +277,16 @@ router.beforeEach((to) => {
         }
     }
 
+    // Login administrativo
+
     if (
         to.meta.soloInvitadosAdmin &&
         adminAuth.autenticado
     ) {
         return { name: 'admin-dashboard' }
     }
+
+    // Rutas protegidas del cliente
 
     if (
         to.meta.requiereAuth &&
@@ -296,6 +317,8 @@ router.beforeEach((to) => {
 
         return { name: 'login' }
     }
+
+    // Login del cliente
 
     if (
         to.meta.soloInvitados &&

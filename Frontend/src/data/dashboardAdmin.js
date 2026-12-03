@@ -1,300 +1,186 @@
 
+import { useVeterinariaStore } from '../stores/veterinaria'
+
+const indicador = (titulo, valor, icono, color) => ({
+    titulo, valor, icono, color
+})
+
+const actividad = (titulo, descripcion, estado) => ({
+    titulo, descripcion, estado
+})
+
+const grafica = (titulo, etiquetas, valores, monetario = false) => ({
+    titulo, etiquetas, valores, monetario
+})
+
+const dias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+
 const panelesGenerales = {
+
     administrador: {
         descripcion: 'Consulta el rendimiento general de PetZone.',
         indicadores: [
-            { titulo: 'Ventas del mes', valor: '$8.450.000', icono: 'ventas', color: 'verde' },
-            { titulo: 'Pedidos registrados', valor: 124, icono: 'pedidos', color: 'azul' },
-            { titulo: 'Empleados activos', valor: 5, icono: 'usuarios', color: 'morado' },
-            { titulo: 'Citas programadas', valor: 38, icono: 'citas', color: 'naranja' }
+            indicador('Ventas del mes', '$8.450.000', 'ventas', 'verde'),
+            indicador('Pedidos registrados', 124, 'pedidos', 'azul'),
+            indicador('Empleados activos', 5, 'usuarios', 'morado'),
+            indicador('Citas programadas', 38, 'citas', 'naranja')
         ],
         tituloActividad: 'Actividad reciente',
         actividades: [
-            { titulo: 'Nuevo pedido #1024', descripcion: 'Pedido registrado', estado: 'Pendiente' },
-            { titulo: 'Solicitud de adopción', descripcion: 'Nueva solicitud recibida', estado: 'En revisión' },
-            { titulo: 'Cita veterinaria', descripcion: 'Consulta general', estado: 'Confirmada' },
-            { titulo: 'Alimento para gatos', descripcion: 'Existencias bajas', estado: 'Stock bajo' }
+            actividad('Nuevo pedido #1024', 'Pedido registrado', 'Pendiente'),
+            actividad('Solicitud de adopción', 'Nueva solicitud recibida', 'En revisión'),
+            actividad('Cita veterinaria', 'Consulta general', 'Confirmada'),
+            actividad('Alimento para gatos', 'Existencias bajas', 'Stock bajo')
         ],
-        grafica: {
-            titulo: 'Ventas de la semana',
-            etiquetas: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
-            valores: [450000, 680000, 520000, 850000, 720000, 980000, 810000],
-            monetario: true
-        }
+        grafica: grafica(
+            'Ventas de la semana',
+            dias,
+            [450000, 680000, 520000, 850000, 720000, 980000, 810000],
+            true
+        )
     },
 
     vendedor: {
         descripcion: 'Consulta las ventas y pedidos del área comercial.',
         indicadores: [
-            { titulo: 'Ventas de hoy', valor: '$450.000', icono: 'ventas', color: 'verde' },
-            { titulo: 'Pedidos pendientes', valor: 8, icono: 'pedidos', color: 'naranja' },
-            { titulo: 'Clientes atendidos', valor: 12, icono: 'usuarios', color: 'azul' },
-            { titulo: 'Pedidos completados', valor: 15, icono: 'completado', color: 'morado' }
+            indicador('Ventas de hoy', '$450.000', 'ventas', 'verde'),
+            indicador('Pedidos pendientes', 8, 'pedidos', 'naranja'),
+            indicador('Clientes atendidos', 12, 'usuarios', 'azul'),
+            indicador('Pedidos completados', 15, 'completado', 'morado')
         ],
         tituloActividad: 'Pedidos por gestionar',
         actividades: [
-            { titulo: 'Pedido #1024', descripcion: 'Alimento para perros', estado: 'Pendiente' },
-            { titulo: 'Pedido #1025', descripcion: 'Accesorios para mascotas', estado: 'En preparación' },
-            { titulo: 'Pedido #1026', descripcion: 'Productos de higiene', estado: 'Confirmado' }
+            actividad('Pedido #1024', 'Alimento para perros', 'Pendiente'),
+            actividad('Pedido #1025', 'Accesorios para mascotas', 'En preparación'),
+            actividad('Pedido #1026', 'Productos de higiene', 'Confirmado')
         ],
-        grafica: {
-            titulo: 'Pedidos de la semana',
-            etiquetas: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
-            valores: [5, 8, 6, 12, 9, 15, 10],
-            monetario: false
-        }
+        grafica: grafica(
+            'Pedidos de la semana',
+            dias,
+            [5, 8, 6, 12, 9, 15, 10]
+        )
     },
 
     inventario: {
         descripcion: 'Controla las existencias y movimientos del inventario.',
         indicadores: [
-            { titulo: 'Productos registrados', valor: 120, icono: 'productos', color: 'azul' },
-            { titulo: 'Productos con stock bajo', valor: 5, icono: 'alerta', color: 'naranja' },
-            { titulo: 'Productos agotados', valor: 3, icono: 'agotado', color: 'rojo' },
-            { titulo: 'Movimientos de hoy', valor: 18, icono: 'movimientos', color: 'verde' }
+            indicador('Productos registrados', 120, 'productos', 'azul'),
+            indicador('Productos con stock bajo', 5, 'alerta', 'naranja'),
+            indicador('Productos agotados', 3, 'agotado', 'rojo'),
+            indicador('Movimientos de hoy', 18, 'movimientos', 'verde')
         ],
         tituloActividad: 'Alertas de inventario',
         actividades: [
-            { titulo: 'Alimento para gatos', descripcion: '3 unidades disponibles', estado: 'Stock bajo' },
-            { titulo: 'Arena sanitaria', descripcion: '2 unidades disponibles', estado: 'Stock bajo' },
-            { titulo: 'Collar ajustable', descripcion: '0 unidades disponibles', estado: 'Agotado' }
+            actividad('Alimento para gatos', '3 unidades disponibles', 'Stock bajo'),
+            actividad('Arena sanitaria', '2 unidades disponibles', 'Stock bajo'),
+            actividad('Collar ajustable', '0 unidades disponibles', 'Agotado')
         ],
-        grafica: {
-            titulo: 'Movimientos de inventario',
-            etiquetas: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
-            valores: [10, 15, 9, 18, 12, 20, 8],
-            monetario: false
-        }
+        grafica: grafica(
+            'Movimientos de inventario',
+            dias,
+            [10, 15, 9, 18, 12, 20, 8]
+        )
     }
 }
 
-// Citas ficticias asignadas a empleados
-const citasDemo = [
-    {
-        id: 1,
-        idEmpleado: 4,
-        idMascota: 1,
-        mascota: 'Max',
-        hora: '08:00 a. m.',
-        servicio: 'Consulta general',
-        estado: 'Realizada'
-    },
-    {
-        id: 2,
-        idEmpleado: 4,
-        idMascota: 2,
-        mascota: 'Luna',
-        hora: '10:00 a. m.',
-        servicio: 'Vacunación',
-        estado: 'Confirmada'
-    },
-    {
-        id: 3,
-        idEmpleado: 4,
-        idMascota: 3,
-        mascota: 'Toby',
-        hora: '11:00 a. m.',
-        servicio: 'Chequeo preventivo',
-        estado: 'Pendiente'
-    },
-    {
-        id: 4,
-        idEmpleado: 4,
-        idMascota: 4,
-        mascota: 'Nala',
-        hora: '02:00 p. m.',
-        servicio: 'Control nutricional',
-        estado: 'Confirmada'
-    },
-    {
-        id: 5,
-        idEmpleado: 4,
-        idMascota: 5,
-        mascota: 'Simba',
-        hora: '03:00 p. m.',
-        servicio: 'Desparasitación',
-        estado: 'Realizada'
-    }
-]
-
-// Solicitudes ficticias asignadas a empleados
 const solicitudesDemo = [
-    {
-        id: 1001,
-        idEmpleado: 5,
-        mascota: 'Toby',
-        solicitante: 'Cliente de demostración',
-        estado: 'En revisión'
-    },
-    {
-        id: 1002,
-        idEmpleado: 5,
-        mascota: 'Mía',
-        solicitante: 'Cliente de demostración',
-        estado: 'Entrevista programada'
-    },
-    {
-        id: 1003,
-        idEmpleado: 5,
-        mascota: 'Lucas',
-        solicitante: 'Cliente de demostración',
-        estado: 'Finalizada'
-    },
-    {
-        id: 1004,
-        idEmpleado: 5,
-        mascota: 'Bruno',
-        solicitante: 'Cliente de demostración',
-        estado: 'Pendiente'
-    }
+    { id: 1001, idEmpleado: 5, mascota: 'Toby', estado: 'En revisión' },
+    { id: 1002, idEmpleado: 5, mascota: 'Mía', estado: 'Entrevista programada' },
+    { id: 1003, idEmpleado: 5, mascota: 'Lucas', estado: 'Finalizada' },
+    { id: 1004, idEmpleado: 5, mascota: 'Bruno', estado: 'Pendiente' }
 ]
 
 function obtenerPanelVeterinario(idEmpleado) {
 
-    const citas = citasDemo.filter(
-        cita => cita.idEmpleado === idEmpleado
+    const veterinaria = useVeterinariaStore()
+
+    const citas = veterinaria.citasVisibles.filter(
+        item => item.idEmpleado === idEmpleado
     )
 
     const pendientes = citas.filter(
-        cita => ['Pendiente', 'Confirmada'].includes(cita.estado)
+        item => ['Pendiente', 'Confirmada'].includes(item.estado)
     )
 
     const realizadas = citas.filter(
-        cita => cita.estado === 'Realizada'
+        item => item.estado === 'Realizada'
     )
 
-    const pacientes = new Set(
-        citas.map(cita => cita.idMascota)
+    const canceladas = citas.filter(
+        item => item.estado === 'Cancelada'
     )
 
     return {
         descripcion: 'Consulta tus citas y pacientes asignados.',
 
         indicadores: [
-            {
-                titulo: 'Mis citas de ejemplo',
-                valor: citas.length,
-                icono: 'citas',
-                color: 'azul'
-            },
-            {
-                titulo: 'Citas por atender',
-                valor: pendientes.length,
-                icono: 'reloj',
-                color: 'naranja'
-            },
-            {
-                titulo: 'Citas realizadas',
-                valor: realizadas.length,
-                icono: 'completado',
-                color: 'verde'
-            },
-            {
-                titulo: 'Mis pacientes',
-                valor: pacientes.size,
-                icono: 'mascotas',
-                color: 'morado'
-            }
+            indicador('Mis citas', citas.length, 'citas', 'azul'),
+            indicador('Citas por atender', pendientes.length, 'reloj', 'naranja'),
+            indicador('Citas realizadas', realizadas.length, 'completado', 'verde'),
+            indicador('Mis pacientes', veterinaria.mascotasVisibles.length, 'mascotas', 'morado')
         ],
 
-        tituloActividad: 'Mi agenda de demostración',
+        tituloActividad: 'Mi agenda veterinaria',
 
-        actividades: citas.map(cita => ({
-            titulo: `${cita.hora} · ${cita.mascota}`,
-            descripcion: cita.servicio,
-            estado: cita.estado
-        })),
+        actividades: [...citas]
+            .sort((a, b) =>
+                `${a.fecha} ${a.hora}`.localeCompare(`${b.fecha} ${b.hora}`)
+            )
+            .map(cita => actividad(
+                `${cita.hora} · ${veterinaria.obtenerMascota(cita.idMascota)?.nombre || 'Paciente no disponible'}`,
+                `${cita.fecha} · ${veterinaria.obtenerServicio(cita.idServicio)?.nombre || 'Consulta'}`,
+                cita.estado
+            )),
 
-        grafica: {
-            titulo: 'Estado de mis citas',
-            etiquetas: ['Por atender', 'Realizadas'],
-            valores: [pendientes.length, realizadas.length],
-            monetario: false
-        }
+        grafica: grafica(
+            'Estado de mis citas',
+            ['Por atender', 'Realizadas', 'Canceladas'],
+            [pendientes.length, realizadas.length, canceladas.length]
+        )
     }
-
 }
 
 function obtenerPanelAdopciones(idEmpleado) {
 
     const solicitudes = solicitudesDemo.filter(
-        solicitud => solicitud.idEmpleado === idEmpleado
+        item => item.idEmpleado === idEmpleado
     )
 
-    const revision = solicitudes.filter(
-        solicitud => solicitud.estado === 'En revisión'
-    )
-
-    const entrevistas = solicitudes.filter(
-        solicitud => solicitud.estado === 'Entrevista programada'
-    )
-
-    const finalizadas = solicitudes.filter(
-        solicitud => solicitud.estado === 'Finalizada'
-    )
-
-    const pendientes = solicitudes.filter(
-        solicitud => solicitud.estado === 'Pendiente'
-    )
+    const cantidad = estado =>
+        solicitudes.filter(item => item.estado === estado).length
 
     return {
         descripcion: 'Gestiona las solicitudes de adopción asignadas a tu cuenta.',
 
         indicadores: [
-            {
-                titulo: 'Mis solicitudes',
-                valor: solicitudes.length,
-                icono: 'adopciones',
-                color: 'azul'
-            },
-            {
-                titulo: 'En revisión',
-                valor: revision.length,
-                icono: 'reloj',
-                color: 'naranja'
-            },
-            {
-                titulo: 'Entrevistas programadas',
-                valor: entrevistas.length,
-                icono: 'citas',
-                color: 'morado'
-            },
-            {
-                titulo: 'Adopciones finalizadas',
-                valor: finalizadas.length,
-                icono: 'completado',
-                color: 'verde'
-            }
+            indicador('Mis solicitudes', solicitudes.length, 'adopciones', 'azul'),
+            indicador('En revisión', cantidad('En revisión'), 'reloj', 'naranja'),
+            indicador('Entrevistas programadas', cantidad('Entrevista programada'), 'citas', 'morado'),
+            indicador('Adopciones finalizadas', cantidad('Finalizada'), 'completado', 'verde')
         ],
 
         tituloActividad: 'Mis solicitudes de adopción',
 
-        actividades: solicitudes.map(solicitud => ({
-            titulo: solicitud.mascota,
-            descripcion: solicitud.solicitante,
-            estado: solicitud.estado
-        })),
+        actividades: solicitudes.map(item =>
+            actividad(item.mascota, 'Cliente de demostración', item.estado)
+        ),
 
-        grafica: {
-            titulo: 'Estado de mis solicitudes',
-            etiquetas: ['Pendientes', 'Revisión', 'Entrevistas', 'Finalizadas'],
-            valores: [
-                pendientes.length,
-                revision.length,
-                entrevistas.length,
-                finalizadas.length
-            ],
-            monetario: false
-        }
+        grafica: grafica(
+            'Estado de mis solicitudes',
+            ['Pendientes', 'Revisión', 'Entrevistas', 'Finalizadas'],
+            [
+                cantidad('Pendiente'),
+                cantidad('En revisión'),
+                cantidad('Entrevista programada'),
+                cantidad('Finalizada')
+            ]
+        )
     }
-
 }
 
 export function obtenerDashboard(usuario) {
 
-    if (!usuario) {
-        return null
-    }
+    if (!usuario) return null
 
     if (usuario.rol === 'veterinario') {
         return obtenerPanelVeterinario(usuario.id)
@@ -304,6 +190,25 @@ export function obtenerDashboard(usuario) {
         return obtenerPanelAdopciones(usuario.id)
     }
 
-    return panelesGenerales[usuario.rol] || null
+    if (usuario.rol === 'administrador') {
 
+        const veterinaria = useVeterinariaStore()
+        const panel = panelesGenerales.administrador
+
+        return {
+            ...panel,
+            indicadores: panel.indicadores.map(item =>
+                item.titulo === 'Citas programadas'
+                    ? {
+                        ...item,
+                        valor: veterinaria.citasVisibles.filter(
+                            cita => ['Pendiente', 'Confirmada'].includes(cita.estado)
+                        ).length
+                    }
+                    : item
+            )
+        }
+    }
+
+    return panelesGenerales[usuario.rol] || null
 }
