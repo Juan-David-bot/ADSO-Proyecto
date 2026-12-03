@@ -7,12 +7,23 @@ import AuthLayout from '../layouts/AuthLayout.vue'
 
 // Vistas
 import HomeView from '../views/HomeView.vue'
+import ProductsView from '../views/products/ProductsView.vue'
 import RegisterView from '../views/auth/RegisterView.vue'
 import LoginView from '../views/auth/LoginView.vue'
 
 const router = createRouter({
 
     history: createWebHistory(import.meta.env.BASE_URL),
+
+    // Controlar el desplazamiento entre páginas
+    scrollBehavior(to, from, savedPosition) {
+
+        if (savedPosition) {
+            return savedPosition
+        }
+
+        return { top: 0 }
+    },
 
     routes: [
 
@@ -27,6 +38,12 @@ const router = createRouter({
                     path: '',
                     name: 'inicio',
                     component: HomeView
+                },
+
+                {
+                    path: 'productos',
+                    name: 'productos',
+                    component: ProductsView
                 }
 
             ]

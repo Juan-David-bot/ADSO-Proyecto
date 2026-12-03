@@ -13,18 +13,88 @@ import {
 } from 'lucide-vue-next'
 
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 
+const router = useRouter()
 const menuAbierto = ref(false)
 
+// Opciones del menú de navegación
 const opciones = [
-    { nombre: 'Inicio', icono: House, ruta: '/' },
-    { nombre: 'Perros', icono: Dog, ruta: '/perros' },
-    { nombre: 'Gatos', icono: Cat, ruta: '/gatos' },
-    { nombre: 'Productos', icono: Package, ruta: '/productos' },
-    { nombre: 'Veterinaria', icono: Stethoscope, ruta: '/veterinaria' },
-    { nombre: 'Adopciones', icono: HeartHandshake, ruta: '/adopciones' },
-    { nombre: 'Ofertas', icono: Tag, ruta: '/ofertas' }
+    {
+        nombre: 'Inicio',
+        icono: House,
+        ruta: '/'
+    },
+    {
+        nombre: 'Perros',
+        icono: Dog,
+        ruta: '/productos',
+        query: { mascota: 'Perros' }
+    },
+    {
+        nombre: 'Gatos',
+        icono: Cat,
+        ruta: '/productos',
+        query: { mascota: 'Gatos' }
+    },
+    {
+        nombre: 'Productos',
+        icono: Package,
+        ruta: '/productos'
+    },
+    {
+        nombre: 'Veterinaria',
+        icono: Stethoscope,
+        ruta: '/veterinaria'
+    },
+    {
+        nombre: 'Adopciones',
+        icono: HeartHandshake,
+        ruta: '/adopciones'
+    },
+    {
+        nombre: 'Ofertas',
+        icono: Tag,
+        ruta: '/productos',
+        query: { ofertas: 'true' }
+    }
 ]
+
+// Función de navegación
+async function navegar(opcion) {
+
+    // Módulos todavía pendientes
+    if (
+        opcion.nombre === 'Veterinaria' ||
+        opcion.nombre === 'Adopciones'
+    ) {
+        return
+    }
+
+    const destino = {
+        path: opcion.ruta,
+        query: opcion.query || {}
+    }
+
+    // Comprobar los datos enviados al Router
+    console.log('Opción seleccionada:', opcion.nombre)
+    console.log('Destino:', destino)
+
+    try {
+
+        const resultado = await router.push(destino)
+
+        console.log('Resultado de navegación:', resultado)
+        console.log('Ruta actual:', router.currentRoute.value.fullPath)
+
+        menuAbierto.value = false
+
+    } catch (error) {
+
+        console.error('Error de navegación:', error)
+
+    }
+}
 </script>
 
 <template>
@@ -34,6 +104,7 @@ const opciones = [
         <div class="contenedor navbar-content">
 
             <!-- Botón para dispositivos móviles -->
+
             <button
                 class="boton-menu"
                 type="button"
@@ -41,13 +112,17 @@ const opciones = [
                 :aria-expanded="menuAbierto"
                 aria-label="Mostrar u ocultar menú"
             >
+
                 <X v-if="menuAbierto" :size="24" />
+
                 <Menu v-else :size="24" />
 
                 <span>Menú</span>
+
             </button>
 
             <!-- Opciones de navegación -->
+
             <ul
                 class="nav-list"
                 :class="{ abierto: menuAbierto }"
@@ -55,14 +130,16 @@ const opciones = [
 
                 <li
                     v-for="opcion in opciones"
-                    :key="opcion.ruta"
+                    :key="opcion.nombre"
                 >
 
                     <button
                         type="button"
                         class="nav-link"
-                        :class="{ ofertas: opcion.nombre === 'Ofertas' }"
-                        @click="menuAbierto = false"
+                        :class="{
+                            ofertas: opcion.nombre === 'Ofertas'
+                        }"
+                        @click="navegar(opcion)"
                     >
 
                         <component
@@ -86,6 +163,8 @@ const opciones = [
 
 <style scoped>
 
+/* Barra de navegación */
+
 .navbar {
     background-color: var(--color-blanco);
     border-bottom: 1px solid var(--color-borde);
@@ -97,6 +176,8 @@ const opciones = [
     justify-content: center;
     align-items: center;
 }
+
+/* Lista de opciones */
 
 .nav-list {
     display: flex;
@@ -117,6 +198,7 @@ const opciones = [
     background: transparent;
     border: none;
     white-space: nowrap;
+    cursor: pointer;
     transition: var(--transicion);
 }
 
@@ -160,9 +242,10 @@ const opciones = [
     color: var(--color-primario);
     font-size: 15px;
     font-weight: 600;
+    cursor: pointer;
 }
 
-/* Diseño responsive */
+/* Diseño responsive para tablets */
 
 @media (max-width: 1050px) {
 
@@ -171,6 +254,8 @@ const opciones = [
     }
 
 }
+
+/* Diseño responsive para celulares */
 
 @media (max-width: 850px) {
 

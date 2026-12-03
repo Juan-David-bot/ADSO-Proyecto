@@ -1,6 +1,6 @@
-
 <script setup>
 import { ArrowRight, PawPrint } from 'lucide-vue-next'
+import { RouterLink } from 'vue-router'
 
 const imagenBanner = new URL(
     '../../assets/img/banners/hero-petzone.png',
@@ -35,10 +35,13 @@ const imagenBanner = new URL(
 
                 <div class="hero-botones">
 
-                    <button class="btn-principal" type="button">
-                        Ver productos
-                        <ArrowRight :size="20" />
-                    </button>
+<RouterLink to="/productos" class="btn-principal">
+
+    Ver productos
+
+    <ArrowRight :size="20" />
+
+</RouterLink>
 
                     <button class="btn-secundario" type="button">
                         Conócenos

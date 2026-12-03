@@ -1,34 +1,60 @@
+
 <script setup>
 import {
-  Dog,
-  Cat,
-  ShoppingBag,
-  Stethoscope
+    Dog,
+    Cat,
+    ShoppingBag,
+    Stethoscope
 } from 'lucide-vue-next'
 
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
+
 const categorias = [
-  {
-    nombre: 'Perros',
-    descripcion: 'Alimentos, juguetes y accesorios para perros.',
-    icono: Dog
-  },
-  {
-    nombre: 'Gatos',
-    descripcion: 'Productos especiales para consentir a tu gato.',
-    icono: Cat
-  },
-  {
-    nombre: 'Accesorios',
-    descripcion: 'Collares, camas, correas y mucho más.',
-    icono: ShoppingBag
-  },
-  {
-    nombre: 'Veterinaria',
-    descripcion: 'Servicios y cuidado profesional para tu mascota.',
-    icono: Stethoscope
-  }
+    {
+        nombre: 'Perros',
+        descripcion: 'Alimentos, juguetes y accesorios para perros.',
+        icono: Dog,
+        ruta: '/productos',
+        query: { mascota: 'Perros' }
+    },
+    {
+        nombre: 'Gatos',
+        descripcion: 'Productos especiales para consentir a tu gato.',
+        icono: Cat,
+        ruta: '/productos',
+        query: { mascota: 'Gatos' }
+    },
+    {
+        nombre: 'Accesorios',
+        descripcion: 'Collares, camas, correas y mucho más.',
+        icono: ShoppingBag,
+        ruta: '/productos',
+        query: { categoria: 'Accesorios' }
+    },
+    {
+        nombre: 'Veterinaria',
+        descripcion: 'Servicios y cuidado profesional para tu mascota.',
+        icono: Stethoscope,
+        ruta: '/veterinaria'
+    }
 ]
+
+function irCategoria(categoria) {
+
+    if (categoria.nombre === 'Veterinaria') {
+        return
+    }
+
+    router.push({
+        path: categoria.ruta,
+        query: categoria.query || {}
+    })
+}
 </script>
+
+
 
 <template>
   <section class="categorias contenedor">
@@ -54,7 +80,7 @@ const categorias = [
         <h3>{{ categoria.nombre }}</h3>
         <p>{{ categoria.descripcion }}</p>
 
-        <button type="button" class="btn-categoria">
+        <button type="button" class="btn-categoria" @click="irCategoria(categoria)" >
           Ver más
         </button>
       </article>

@@ -1,57 +1,27 @@
-
 <script setup>
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import { ArrowRight } from 'lucide-vue-next'
-import ProductCard from '../products/ProductCard.vue'
-import royalCanin from '../../assets/img/productos/royal-canin.png'
-import proPlan from '../../assets/img/productos/pro-plan.png'
-import camaMascota from '../../assets/img/productos/cama-mascota.png'
-import juguetePerro from '../../assets/img/productos/juguete-perro.png'
 
-const productos = [
-    {
-        id: 1,
-        nombre: 'Royal Canin Medium Adult',
-        categoria: 'Alimentos para perros',
-        precio: 89900,
-        precioAnterior: 105000,
-        descuento: 14,
-        calificacion: 5,
-        imagen: royalCanin
-    },
-    {
-        id: 2,
-        nombre: 'Pro Plan Adult Cat',
-        categoria: 'Alimentos para gatos',
-        precio: 65900,
-        calificacion: 5,
-        imagen: proPlan
-    },
-    {
-        id: 3,
-        nombre: 'Cama confortable para mascotas',
-        categoria: 'Accesorios',
-        precio: 79900,
-        calificacion: 4,
-        imagen: camaMascota
-    },
-    {
-        id: 4,
-        nombre: 'Juguete interactivo para perros',
-        categoria: 'Juguetes',
-        precio: 24900,
-        calificacion: 5,
-        imagen: juguetePerro
-    }
-]
+import ProductCard from '../products/ProductCard.vue'
+import { productos } from '../../data/productos.js'
+
+// Obtener únicamente los productos destacados
+const productosDestacados = computed(() => {
+    return productos.filter(producto => producto.destacado)
+})
 </script>
 
 <template>
 
     <section class="destacados contenedor">
 
+        <!-- Encabezado de la sección -->
+
         <div class="encabezado">
 
             <div>
+
                 <span class="subtitulo">
                     LOS FAVORITOS DE TODOS
                 </span>
@@ -62,22 +32,30 @@ const productos = [
                     Todo lo que necesitas para consentir
                     a tu mascota.
                 </p>
+
             </div>
 
-            <button type="button" class="btn-ver-todos">
+            <!-- Acceso al catálogo de productos -->
+
+            <RouterLink
+                to="/productos"
+                class="btn-ver-todos"
+            >
 
                 Ver todos los productos
 
                 <ArrowRight :size="18" />
 
-            </button>
+            </RouterLink>
 
         </div>
+
+        <!-- Tarjetas de productos destacados -->
 
         <div class="grid-productos">
 
             <ProductCard
-                v-for="producto in productos"
+                v-for="producto in productosDestacados"
                 :key="producto.id"
                 :producto="producto"
             />
@@ -90,9 +68,13 @@ const productos = [
 
 <style scoped>
 
+/* Sección principal */
+
 .destacados {
     padding: 35px 0 70px;
 }
+
+/* Encabezado */
 
 .encabezado {
     display: flex;
@@ -122,6 +104,8 @@ const productos = [
     font-size: 15px;
 }
 
+/* Enlace para ver todos los productos */
+
 .btn-ver-todos {
     display: flex;
     align-items: center;
@@ -132,17 +116,24 @@ const productos = [
     color: var(--color-primario);
     font-size: 14px;
     font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: var(--transicion);
 }
 
 .btn-ver-todos:hover {
     color: #C65F20;
 }
 
+/* Distribución de las tarjetas */
+
 .grid-productos {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 22px;
 }
+
+/* Diseño responsive para tablets */
 
 @media (max-width: 1100px) {
 
@@ -151,6 +142,8 @@ const productos = [
     }
 
 }
+
+/* Diseño responsive para celulares */
 
 @media (max-width: 600px) {
 

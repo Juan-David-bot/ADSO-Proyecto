@@ -1,4 +1,3 @@
-
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -14,10 +13,23 @@ import {
 const busqueda = ref('')
 const router = useRouter()
 
+// Navegar al inicio de sesión
 function irLogin() {
     router.push('/login')
 }
+
+// Buscar productos
+function buscarProductos() {
+
+    const texto = busqueda.value.trim()
+
+    router.push({
+        path: '/productos',
+        query: texto ? { buscar: texto } : {}
+    })
+}
 </script>
+
 
 
 <template>
@@ -35,21 +47,28 @@ function irLogin() {
 
             </div>
 
-            <!-- Buscador de productos -->
-            <div class="buscador">
+            <form
+    class="buscador"
+    @submit.prevent="buscarProductos"
+>
 
-                <input
-                    type="text"
-                    placeholder="¿Qué necesita tu mascota?"
-                    v-model="busqueda"
-                    aria-label="Buscar productos"
-                >
+    <input
+        type="text"
+        placeholder="¿Qué necesita tu mascota?"
+        v-model="busqueda"
+        aria-label="Buscar productos"
+    >
 
-                <button type="button" aria-label="Buscar">
-                    <Search :size="22" />
-                </button>
+    <button
+        type="submit"
+        aria-label="Buscar"
+    >
 
-            </div>
+        <Search :size="22" />
+
+    </button>
+
+</form>
 
             <!-- Opciones del usuario -->
             <div class="acciones">
