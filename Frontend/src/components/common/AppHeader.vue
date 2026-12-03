@@ -12,12 +12,14 @@ import {
 } from 'lucide-vue-next'
 
 import { useCarritoStore } from '../../stores/carrito'
+import { useFavoritosStore } from '../../stores/favoritos'
 
 // Configuración del Router
 const router = useRouter()
 
-// Conectar con Pinia
+// Conectar con los Stores de Pinia
 const carrito = useCarritoStore()
+const favoritos = useFavoritosStore()
 
 // Variable del buscador
 const busqueda = ref('')
@@ -30,6 +32,11 @@ function irInicio() {
 // Ir al inicio de sesión
 function irLogin() {
     router.push('/login')
+}
+
+// Ir a la página de favoritos
+function irFavoritos() {
+    router.push('/favoritos')
 }
 
 // Ir al carrito de compras
@@ -119,12 +126,45 @@ function buscarProductos() {
                 <!-- Favoritos -->
 
                 <button
-                    class="accion"
+                    class="accion accion-favoritos"
                     type="button"
-                    title="Disponible en el próximo módulo"
+                    :aria-label="'Favoritos, ' +
+                        favoritos.totalFavoritos + ' productos'"
+                    @click="irFavoritos"
                 >
 
-                    <Heart :size="26" />
+                    <div class="favoritos-icono">
+
+                        <Heart
+                            :size="26"
+                            :class="{
+                                'corazon-activo':
+                                    favoritos.totalFavoritos > 0
+                            }"
+                        />
+
+                        <!-- Contador de favoritos -->
+
+                        <Transition
+                            name="contador"
+                            mode="out-in"
+                        >
+
+                            <span
+                                v-if="favoritos.totalFavoritos > 0"
+                                :key="favoritos.totalFavoritos"
+                                class="contador contador-favoritos"
+                            >
+
+                                {{ favoritos.totalFavoritos > 99
+                                    ? '99+'
+                                    : favoritos.totalFavoritos }}
+
+                            </span>
+
+                        </Transition>
+
+                    </div>
 
                     <span>Favoritos</span>
 
@@ -144,7 +184,7 @@ function buscarProductos() {
 
                         <ShoppingCart :size="26" />
 
-                        <!-- Contador dinámico -->
+                        <!-- Contador del carrito -->
 
                         <Transition
                             name="contador"
@@ -153,7 +193,7 @@ function buscarProductos() {
 
                             <span
                                 :key="carrito.totalProductos"
-                                class="contador"
+                                class="contador contador-carrito"
                             >
 
                                 {{ carrito.totalProductos > 99
@@ -183,9 +223,15 @@ function buscarProductos() {
 /* Encabezado principal */
 
 .header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+
     background-color: var(--color-blanco);
     border-bottom: 1px solid var(--color-borde);
     padding: 22px 0;
+
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
 }
 
 .header-content {
@@ -294,18 +340,29 @@ function buscarProductos() {
     color: var(--color-secundario);
 }
 
-/* Icono del carrito */
+/* Iconos con contador */
 
-.carrito-icono {
+.carrito-icono,
+.favoritos-icono {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
-/* Contador dinámico */
+/* Favoritos */
 
-.carrito-icono .contador {
+.accion-favoritos:hover {
+    color: #E53935;
+}
+
+.corazon-activo {
+    color: #E53935;
+}
+
+/* Contadores dinámicos */
+
+.accion .contador {
     position: absolute;
     top: -8px;
     right: -10px;
@@ -316,13 +373,25 @@ function buscarProductos() {
     align-items: center;
     justify-content: center;
     border-radius: 20px;
-    background-color: var(--color-secundario);
-    color: var(--color-primario);
     font-size: 11px;
     font-weight: 700;
 }
 
-/* Animación del contador */
+/* Contador del carrito */
+
+.contador-carrito {
+    background-color: var(--color-secundario);
+    color: var(--color-primario);
+}
+
+/* Contador de favoritos */
+
+.contador-favoritos {
+    background-color: #E53935;
+    color: white;
+}
+
+/* Animación de los contadores */
 
 .contador-enter-active,
 .contador-leave-active {

@@ -8,9 +8,11 @@ import {
     AlertCircle
 } from 'lucide-vue-next'
 
-import { ref, onUnmounted } from 'vue'
+import { ref, computed, onUnmounted } from 'vue'
 import { RouterLink } from 'vue-router'
+
 import { useCarritoStore } from '../../stores/carrito'
+import { useFavoritosStore } from '../../stores/favoritos'
 
 // Recibir información del producto
 const props = defineProps({
@@ -20,11 +22,25 @@ const props = defineProps({
     }
 })
 
-// Conectar con Pinia
+// Conectar con los Stores de Pinia
 const carrito = useCarritoStore()
+const favoritos = useFavoritosStore()
 
-// Variables del componente
-const favorito = ref(false)
+// Consultar si el producto es favorito
+const favorito = computed(() => {
+
+    return favoritos.esFavorito(props.producto.id)
+
+})
+
+// Agregar o quitar de favoritos
+function alternarFavorito() {
+
+    favoritos.alternarFavorito(props.producto.id)
+
+}
+
+// Variables de los mensajes del carrito
 const mensaje = ref('')
 const tipoMensaje = ref('')
 const agregado = ref(false)
@@ -83,6 +99,8 @@ const formatearPrecio = (precio) => {
 
         <div class="producto-imagen">
 
+            <!-- Descuento -->
+
             <span
                 v-if="producto.descuento"
                 class="descuento"
@@ -90,7 +108,7 @@ const formatearPrecio = (precio) => {
                 -{{ producto.descuento }}%
             </span>
 
-            <!-- Favoritos -->
+            <!-- Botón de favoritos -->
 
             <button
                 type="button"
@@ -100,7 +118,10 @@ const formatearPrecio = (precio) => {
                 :aria-label="favorito
                     ? 'Quitar de favoritos'
                     : 'Marcar como favorito'"
-                @click="favorito = !favorito"
+                :title="favorito
+                    ? 'Quitar de favoritos'
+                    : 'Agregar a favoritos'"
+                @click="alternarFavorito"
             >
 
                 <Heart
@@ -327,7 +348,7 @@ const formatearPrecio = (precio) => {
     pointer-events: none;
 }
 
-/* Favoritos */
+/* Botón de favoritos */
 
 .btn-favorito {
     position: absolute;
@@ -347,9 +368,19 @@ const formatearPrecio = (precio) => {
     transition: var(--transicion);
 }
 
-.btn-favorito:hover,
+.btn-favorito:hover {
+    color: #E53935;
+    transform: scale(1.08);
+}
+
 .btn-favorito.activo {
     color: #E53935;
+    border-color: #F5B9B9;
+    background-color: #FFF1F1;
+}
+
+.btn-favorito:active {
+    transform: scale(0.9);
 }
 
 /* Información */
@@ -385,11 +416,13 @@ const formatearPrecio = (precio) => {
     color: #C65F20;
 }
 
+/* Accesibilidad */
+
 .enlace-imagen:focus-visible,
-.enlace-nombre:focus-visible {
+.enlace-nombre:focus-visible,
+.btn-favorito:focus-visible {
     outline: 2px solid var(--color-primario);
     outline-offset: 4px;
-    border-radius: 5px;
 }
 
 /* Calificación */
@@ -490,7 +523,7 @@ const formatearPrecio = (precio) => {
     color: #C62828;
 }
 
-/* Animación de los mensajes */
+/* Animaciones */
 
 .mensaje-enter-active,
 .mensaje-leave-active {

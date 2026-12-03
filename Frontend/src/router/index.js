@@ -5,7 +5,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import MainLayout from '../layouts/MainLayout.vue'
 import AuthLayout from '../layouts/AuthLayout.vue'
 
-// Vistas principales
+// Vista principal
 import HomeView from '../views/HomeView.vue'
 
 // Vistas de productos
@@ -15,6 +15,9 @@ import ProductDetailView from '../views/products/ProductDetailView.vue'
 // Vista del carrito
 import CartView from '../views/cart/CartView.vue'
 
+// Vista de favoritos
+import FavoritesView from '../views/favorites/FavoritesView.vue'
+
 // Vistas de autenticación
 import RegisterView from '../views/auth/RegisterView.vue'
 import LoginView from '../views/auth/LoginView.vue'
@@ -23,7 +26,7 @@ const router = createRouter({
 
     history: createWebHistory(import.meta.env.BASE_URL),
 
-    // Controlar el desplazamiento
+    // Controlar el desplazamiento entre páginas
     scrollBehavior(to, from, savedPosition) {
 
         if (savedPosition) {
@@ -65,6 +68,12 @@ const router = createRouter({
                     path: 'carrito',
                     name: 'carrito',
                     component: CartView
+                },
+
+                {
+                    path: 'favoritos',
+                    name: 'favoritos',
+                    component: FavoritesView
                 }
 
             ]

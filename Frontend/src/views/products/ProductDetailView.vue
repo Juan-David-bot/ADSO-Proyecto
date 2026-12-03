@@ -1,3 +1,4 @@
+
 <script setup>
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
@@ -20,17 +21,19 @@ import {
 
 import ProductCard from '../../components/products/ProductCard.vue'
 import { productos } from '../../data/productos.js'
+
 import { useCarritoStore } from '../../stores/carrito'
+import { useFavoritosStore } from '../../stores/favoritos'
 
 // Obtener la ruta actual
 const route = useRoute()
 
-// Conectar con Pinia
+// Conectar con los Stores de Pinia
 const carrito = useCarritoStore()
+const favoritos = useFavoritosStore()
 
 // Variables del producto
 const cantidad = ref(1)
-const favorito = ref(false)
 const mensaje = ref('')
 const tipoMensaje = ref('')
 const agregado = ref(false)
@@ -45,6 +48,28 @@ const producto = computed(() => {
     )
 
 })
+
+// Consultar si el producto está en favoritos
+const favorito = computed(() => {
+
+    if (!producto.value) {
+        return false
+    }
+
+    return favoritos.esFavorito(producto.value.id)
+
+})
+
+// Agregar o quitar de favoritos
+function alternarFavorito() {
+
+    if (!producto.value) {
+        return
+    }
+
+    favoritos.alternarFavorito(producto.value.id)
+
+}
 
 // Consultar las unidades que ya están en el carrito
 const cantidadEnCarrito = computed(() => {
@@ -83,7 +108,6 @@ watch(
         clearTimeout(temporizador)
 
         cantidad.value = 1
-        favorito.value = false
         mensaje.value = ''
         agregado.value = false
 
@@ -96,9 +120,13 @@ watch(
     (nuevoStock) => {
 
         if (nuevoStock === 0) {
+
             cantidad.value = 1
+
         } else if (cantidad.value > nuevoStock) {
+
             cantidad.value = nuevoStock
+
         }
 
     }
@@ -433,6 +461,8 @@ const productosRelacionados = computed(() => {
 
                     <div class="acciones-producto">
 
+                        <!-- Agregar al carrito -->
+
                         <button
                             type="button"
                             class="btn-carrito"
@@ -463,12 +493,17 @@ const productosRelacionados = computed(() => {
 
                         </button>
 
+                        <!-- Favoritos sincronizados con Pinia -->
+
                         <button
                             type="button"
                             class="btn-favorito"
                             :class="{ activo: favorito }"
                             :aria-pressed="favorito"
-                            @click="favorito = !favorito"
+                            :aria-label="favorito
+                                ? 'Quitar de favoritos'
+                                : 'Agregar a favoritos'"
+                            @click="alternarFavorito"
                         >
 
                             <Heart
@@ -479,14 +514,28 @@ const productosRelacionados = computed(() => {
                             />
 
                             {{ favorito
-                                ? 'Marcado como favorito'
+                                ? 'Quitar de favoritos'
                                 : 'Agregar a favoritos' }}
 
                         </button>
 
+                        <!-- Confirmación de favorito -->
+
+                        <div
+                            v-if="favorito"
+                            class="confirmacion-favorito"
+                            role="status"
+                        >
+
+                            <CircleCheck :size="17" />
+
+                            Este producto está en tus favoritos.
+
+                        </div>
+
                     </div>
 
-                    <!-- Mensaje de confirmación -->
+                    <!-- Mensaje de confirmación del carrito -->
 
                     <Transition name="mensaje">
 
@@ -950,16 +999,40 @@ const productosRelacionados = computed(() => {
     cursor: not-allowed;
 }
 
+/* Botón de favoritos */
+
 .btn-favorito {
     border: 1px solid var(--color-borde);
     background-color: transparent;
     color: var(--color-primario);
 }
 
-.btn-favorito:hover,
-.btn-favorito.activo {
+.btn-favorito:hover {
     color: #E53935;
     border-color: #E53935;
+}
+
+.btn-favorito.activo {
+    color: #E53935;
+    border-color: #F5B9B9;
+    background-color: #FFF1F1;
+}
+
+.btn-favorito:active {
+    transform: scale(0.98);
+}
+
+/* Confirmación de favorito */
+
+.confirmacion-favorito {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #E53935;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px;
 }
 
 /* Mensajes del carrito */
