@@ -15,121 +15,53 @@ import {
     Settings
 } from 'lucide-vue-next'
 
+function opcion(nombre, icono, permiso, habilitado = false) {
+    return {
+        nombre,
+        icono,
+        ruta: `/admin/${permiso}`,
+        permiso,
+        habilitado
+    }
+}
+
 export const gruposMenuAdmin = [
     {
         titulo: 'GENERAL',
         opciones: [
-            {
-                nombre: 'Dashboard',
-                icono: LayoutDashboard,
-                ruta: '/admin/dashboard',
-                permiso: 'dashboard',
-                habilitado: true
-            }
+            opcion('Dashboard', LayoutDashboard, 'dashboard', true)
         ]
     },
     {
         titulo: 'GESTIÓN COMERCIAL',
         opciones: [
-            {
-                nombre: 'Productos',
-                icono: Package,
-                ruta: '/admin/productos',
-                permiso: 'productos',
-                habilitado: true
-            },
-            {
-                nombre: 'Categorías',
-                icono: Layers,
-                ruta: '/admin/categorias',
-                permiso: 'categorias',
-                habilitado: true
-            },
-            {
-                nombre: 'Inventario',
-                icono: Warehouse,
-                ruta: '/admin/inventario',
-                permiso: 'inventario',
-                habilitado: false
-            },
-            {
-                nombre: 'Pedidos',
-                icono: ShoppingCart,
-                ruta: '/admin/pedidos',
-                permiso: 'pedidos',
-                habilitado: false
-            },
-            {
-                nombre: 'Pagos',
-                icono: CreditCard,
-                ruta: '/admin/pagos',
-                permiso: 'pagos',
-                habilitado: false
-            }
+            opcion('Productos', Package, 'productos', true),
+            opcion('Categorías', Layers, 'categorias', true),
+            opcion('Inventario', Warehouse, 'inventario', true),
+            opcion('Pedidos', ShoppingCart, 'pedidos'),
+            opcion('Pagos', CreditCard, 'pagos')
         ]
     },
     {
         titulo: 'GESTIÓN DE PERSONAS',
         opciones: [
-            {
-                nombre: 'Clientes',
-                icono: Users,
-                ruta: '/admin/clientes',
-                permiso: 'clientes',
-                habilitado: true
-            },
-            {
-                nombre: 'Empleados',
-                icono: Contact,
-                ruta: '/admin/empleados',
-                permiso: 'empleados',
-                habilitado: true
-            }
+            opcion('Clientes', Users, 'clientes', true),
+            opcion('Empleados', Contact, 'empleados', true)
         ]
     },
     {
         titulo: 'SERVICIOS Y BIENESTAR',
         opciones: [
-            {
-                nombre: 'Veterinaria',
-                icono: Stethoscope,
-                ruta: '/admin/veterinaria',
-                permiso: 'veterinaria',
-                habilitado: false
-            },
-            {
-                nombre: 'Mascotas',
-                icono: PawPrint,
-                ruta: '/admin/mascotas',
-                permiso: 'mascotas',
-                habilitado: false
-            },
-            {
-                nombre: 'Adopciones',
-                icono: HeartHandshake,
-                ruta: '/admin/adopciones',
-                permiso: 'adopciones',
-                habilitado: false
-            }
+            opcion('Veterinaria', Stethoscope, 'veterinaria'),
+            opcion('Mascotas', PawPrint, 'mascotas'),
+            opcion('Adopciones', HeartHandshake, 'adopciones')
         ]
     },
     {
         titulo: 'ADMINISTRACIÓN',
         opciones: [
-            {
-                nombre: 'Reportes',
-                icono: ChartNoAxesCombined,
-                ruta: '/admin/reportes',
-                permiso: 'reportes',
-                habilitado: false
-            },
-            {
-                nombre: 'Configuración',
-                icono: Settings,
-                ruta: '/admin/configuracion',
-                permiso: 'configuracion',
-                habilitado: false
-            }
+            opcion('Reportes', ChartNoAxesCombined, 'reportes'),
+            opcion('Configuración', Settings, 'configuracion')
         ]
     }
 ]

@@ -35,33 +35,39 @@ import AdminClientsView from '../views/admin/AdminClientsView.vue'
 import AdminEmployeesView from '../views/admin/AdminEmployeesView.vue'
 import AdminCategoriesView from '../views/admin/AdminCategoriesView.vue'
 import AdminProductsView from '../views/admin/AdminProductsView.vue'
+import AdminInventoryView from '../views/admin/AdminInventoryView.vue'
 
 // Stores
 import { useAuthStore } from '../stores/auth'
 import { useAdminAuthStore } from '../stores/adminAuth'
+
+// Generar rutas administrativas
+function rutaAdmin(path, component, titulo) {
+    return {
+        path,
+        name: `admin-${path}`,
+        component,
+        meta: {
+            titulo,
+            permiso: path
+        }
+    }
+}
 
 const router = createRouter({
 
     history: createWebHistory(import.meta.env.BASE_URL),
 
     scrollBehavior(to, from, savedPosition) {
-
-        if (savedPosition) {
-            return savedPosition
-        }
-
-        return { top: 0 }
-
+        return savedPosition || { top: 0 }
     },
 
     routes: [
 
         // FRONTEND DEL CLIENTE
-
         {
             path: '/',
             component: MainLayout,
-
             children: [
                 {
                     path: '',
@@ -92,9 +98,7 @@ const router = createRouter({
                     path: 'perfil',
                     name: 'perfil',
                     component: ProfileView,
-                    meta: {
-                        requiereAuth: true
-                    }
+                    meta: { requiereAuth: true }
                 },
                 {
                     path: 'veterinaria',
@@ -105,9 +109,7 @@ const router = createRouter({
                     path: 'veterinaria/agendar',
                     name: 'agendar-cita',
                     component: AppointmentView,
-                    meta: {
-                        requiereAuth: true
-                    }
+                    meta: { requiereAuth: true }
                 },
                 {
                     path: 'adopciones',
@@ -123,45 +125,35 @@ const router = createRouter({
                     path: 'adopciones/:id/solicitar',
                     name: 'solicitar-adopcion',
                     component: AdoptionRequestView,
-                    meta: {
-                        requiereAuth: true
-                    }
+                    meta: { requiereAuth: true }
                 }
             ]
         },
 
         // AUTENTICACIÓN DEL CLIENTE
-
         {
             path: '/',
             component: AuthLayout,
-
             children: [
                 {
                     path: 'registro',
                     name: 'registro',
                     component: RegisterView,
-                    meta: {
-                        soloInvitados: true
-                    }
+                    meta: { soloInvitados: true }
                 },
                 {
                     path: 'login',
                     name: 'login',
                     component: LoginView,
-                    meta: {
-                        soloInvitados: true
-                    }
+                    meta: { soloInvitados: true }
                 }
             ]
         },
 
-        // AUTENTICACIÓN ADMINISTRATIVA
-
+        // LOGIN ADMINISTRATIVO
         {
             path: '/admin/login',
             component: AdminAuthLayout,
-
             children: [
                 {
                     path: '',
@@ -176,116 +168,90 @@ const router = createRouter({
         },
 
         // PANEL ADMINISTRATIVO
-
         {
             path: '/admin',
             component: AdminLayout,
-
             meta: {
                 requiereAdminAuth: true,
                 administrativo: true
             },
-
             children: [
                 {
                     path: '',
-                    redirect: {
-                        name: 'admin-dashboard'
-                    }
+                    redirect: { name: 'admin-dashboard' }
                 },
-                {
-                    path: 'dashboard',
-                    name: 'admin-dashboard',
-                    component: AdminDashboardView,
-                    meta: {
-                        titulo: 'Dashboard',
-                        permiso: 'dashboard'
-                    }
-                },
-                {
-                    path: 'clientes',
-                    name: 'admin-clientes',
-                    component: AdminClientsView,
-                    meta: {
-                        titulo: 'Gestión de clientes',
-                        permiso: 'clientes'
-                    }
-                },
-                {
-                    path: 'empleados',
-                    name: 'admin-empleados',
-                    component: AdminEmployeesView,
-                    meta: {
-                        titulo: 'Gestión de empleados',
-                        permiso: 'empleados'
-                    }
-                },
-                {
-                    path: 'categorias',
-                    name: 'admin-categorias',
-                    component: AdminCategoriesView,
-                    meta: {
-                        titulo: 'Gestión de categorías',
-                        permiso: 'categorias'
-                    }
-                },
-                {
-                    path: 'productos',
-                    name: 'admin-productos',
-                    component: AdminProductsView,
-                    meta: {
-                        titulo: 'Gestión de productos',
-                        permiso: 'productos'
-                    }
-                }
+
+                rutaAdmin(
+                    'dashboard',
+                    AdminDashboardView,
+                    'Dashboard'
+                ),
+
+                rutaAdmin(
+                    'clientes',
+                    AdminClientsView,
+                    'Gestión de clientes'
+                ),
+
+                rutaAdmin(
+                    'empleados',
+                    AdminEmployeesView,
+                    'Gestión de empleados'
+                ),
+
+                rutaAdmin(
+                    'categorias',
+                    AdminCategoriesView,
+                    'Gestión de categorías'
+                ),
+
+                rutaAdmin(
+                    'productos',
+                    AdminProductsView,
+                    'Gestión de productos'
+                ),
+
+                rutaAdmin(
+                    'inventario',
+                    AdminInventoryView,
+                    'Gestión de inventario'
+                )
             ]
         }
-
     ]
-
 })
 
-// Protección de rutas
-
+// PROTECCIÓN DE RUTAS
 router.beforeEach((to) => {
 
     const auth = useAuthStore()
     const adminAuth = useAdminAuthStore()
 
     // Rutas administrativas
-
     if (to.meta.requiereAdminAuth) {
 
         if (!adminAuth.autenticado) {
-            return {
-                name: 'admin-login'
-            }
+            return { name: 'admin-login' }
         }
 
         if (
             to.meta.permiso &&
             !adminAuth.tienePermiso(to.meta.permiso)
         ) {
-            return {
-                name: 'admin-dashboard'
-            }
+            return { name: 'admin-dashboard' }
         }
 
     }
 
     // Login administrativo
-
     if (
         to.meta.soloInvitadosAdmin &&
         adminAuth.autenticado
     ) {
-        return {
-            name: 'admin-dashboard'
-        }
+        return { name: 'admin-dashboard' }
     }
 
     // Rutas protegidas del cliente
-
     if (
         to.meta.requiereAuth &&
         !auth.autenticado
@@ -296,7 +262,6 @@ router.beforeEach((to) => {
                 name: 'login',
                 query: {
                     cita: '1',
-
                     ...(typeof to.query.servicio === 'string'
                         ? { servicio: to.query.servicio }
                         : {})
@@ -314,21 +279,16 @@ router.beforeEach((to) => {
             }
         }
 
-        return {
-            name: 'login'
-        }
+        return { name: 'login' }
 
     }
 
     // Login del cliente
-
     if (
         to.meta.soloInvitados &&
         auth.autenticado
     ) {
-        return {
-            name: 'perfil'
-        }
+        return { name: 'perfil' }
     }
 
     return true
