@@ -33,6 +33,8 @@ import AdminDashboardView from '../views/admin/AdminDashboardView.vue'
 import AdminLoginView from '../views/admin/AdminLoginView.vue'
 import AdminClientsView from '../views/admin/AdminClientsView.vue'
 import AdminEmployeesView from '../views/admin/AdminEmployeesView.vue'
+import AdminCategoriesView from '../views/admin/AdminCategoriesView.vue'
+import AdminProductsView from '../views/admin/AdminProductsView.vue'
 
 // Stores
 import { useAuthStore } from '../stores/auth'
@@ -43,11 +45,13 @@ const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
 
     scrollBehavior(to, from, savedPosition) {
+
         if (savedPosition) {
             return savedPosition
         }
 
         return { top: 0 }
+
     },
 
     routes: [
@@ -215,6 +219,24 @@ const router = createRouter({
                         titulo: 'Gestión de empleados',
                         permiso: 'empleados'
                     }
+                },
+                {
+                    path: 'categorias',
+                    name: 'admin-categorias',
+                    component: AdminCategoriesView,
+                    meta: {
+                        titulo: 'Gestión de categorías',
+                        permiso: 'categorias'
+                    }
+                },
+                {
+                    path: 'productos',
+                    name: 'admin-productos',
+                    component: AdminProductsView,
+                    meta: {
+                        titulo: 'Gestión de productos',
+                        permiso: 'productos'
+                    }
                 }
             ]
         }
@@ -224,12 +246,14 @@ const router = createRouter({
 })
 
 // Protección de rutas
+
 router.beforeEach((to) => {
 
     const auth = useAuthStore()
     const adminAuth = useAdminAuthStore()
 
     // Rutas administrativas
+
     if (to.meta.requiereAdminAuth) {
 
         if (!adminAuth.autenticado) {
@@ -250,6 +274,7 @@ router.beforeEach((to) => {
     }
 
     // Login administrativo
+
     if (
         to.meta.soloInvitadosAdmin &&
         adminAuth.autenticado
@@ -260,6 +285,7 @@ router.beforeEach((to) => {
     }
 
     // Rutas protegidas del cliente
+
     if (
         to.meta.requiereAuth &&
         !auth.autenticado
@@ -295,6 +321,7 @@ router.beforeEach((to) => {
     }
 
     // Login del cliente
+
     if (
         to.meta.soloInvitados &&
         auth.autenticado

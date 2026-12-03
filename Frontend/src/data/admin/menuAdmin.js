@@ -36,14 +36,14 @@ export const gruposMenuAdmin = [
                 icono: Package,
                 ruta: '/admin/productos',
                 permiso: 'productos',
-                habilitado: false
+                habilitado: true
             },
             {
                 nombre: 'Categorías',
                 icono: Layers,
                 ruta: '/admin/categorias',
                 permiso: 'categorias',
-                habilitado: false
+                habilitado: true
             },
             {
                 nombre: 'Inventario',
