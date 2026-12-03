@@ -40,6 +40,7 @@ import AdminOrdersView from '../views/admin/AdminOrdersView.vue'
 import AdminPaymentsView from '../views/admin/AdminPaymentsView.vue'
 import AdminVeterinaryView from '../views/admin/AdminVeterinaryView.vue'
 import AdminPetsView from '../views/admin/AdminPetsView.vue'
+import AdminAdoptionsView from '../views/admin/AdminAdoptionsView.vue'
 
 // Stores
 import { useAuthStore } from '../stores/auth'
@@ -58,7 +59,6 @@ function rutaAdmin(path, component, titulo) {
 }
 
 const router = createRouter({
-
     history: createWebHistory(import.meta.env.BASE_URL),
 
     scrollBehavior(to, from, savedPosition) {
@@ -66,9 +66,7 @@ const router = createRouter({
     },
 
     routes: [
-
         // FRONTEND DEL CLIENTE
-
         {
             path: '/',
             component: MainLayout,
@@ -135,7 +133,6 @@ const router = createRouter({
         },
 
         // AUTENTICACIÓN DEL CLIENTE
-
         {
             path: '/',
             component: AuthLayout,
@@ -156,7 +153,6 @@ const router = createRouter({
         },
 
         // LOGIN ADMINISTRATIVO
-
         {
             path: '/admin/login',
             component: AdminAuthLayout,
@@ -174,97 +170,52 @@ const router = createRouter({
         },
 
         // PANEL ADMINISTRATIVO
-
         {
             path: '/admin',
             component: AdminLayout,
-
             meta: {
                 requiereAdminAuth: true,
                 administrativo: true
             },
-
             children: [
                 {
                     path: '',
                     redirect: { name: 'admin-dashboard' }
                 },
 
-                rutaAdmin(
-                    'dashboard',
-                    AdminDashboardView,
-                    'Dashboard'
-                ),
+                rutaAdmin('dashboard', AdminDashboardView, 'Dashboard'),
 
-                rutaAdmin(
-                    'clientes',
-                    AdminClientsView,
-                    'Gestión de clientes'
-                ),
+                rutaAdmin('clientes', AdminClientsView, 'Gestión de clientes'),
 
-                rutaAdmin(
-                    'empleados',
-                    AdminEmployeesView,
-                    'Gestión de empleados'
-                ),
+                rutaAdmin('empleados', AdminEmployeesView, 'Gestión de empleados'),
 
-                rutaAdmin(
-                    'categorias',
-                    AdminCategoriesView,
-                    'Gestión de categorías'
-                ),
+                rutaAdmin('categorias', AdminCategoriesView, 'Gestión de categorías'),
 
-                rutaAdmin(
-                    'productos',
-                    AdminProductsView,
-                    'Gestión de productos'
-                ),
+                rutaAdmin('productos', AdminProductsView, 'Gestión de productos'),
 
-                rutaAdmin(
-                    'inventario',
-                    AdminInventoryView,
-                    'Gestión de inventario'
-                ),
+                rutaAdmin('inventario', AdminInventoryView, 'Gestión de inventario'),
 
-                rutaAdmin(
-                    'pedidos',
-                    AdminOrdersView,
-                    'Gestión de pedidos'
-                ),
+                rutaAdmin('pedidos', AdminOrdersView, 'Gestión de pedidos'),
 
-                rutaAdmin(
-                    'pagos',
-                    AdminPaymentsView,
-                    'Gestión de pagos'
-                ),
+                rutaAdmin('pagos', AdminPaymentsView, 'Gestión de pagos'),
 
-                rutaAdmin(
-                    'veterinaria',
-                    AdminVeterinaryView,
-                    'Gestión veterinaria'
-                ),
+                rutaAdmin('veterinaria', AdminVeterinaryView, 'Gestión veterinaria'),
 
-                rutaAdmin(
-                    'mascotas',
-                    AdminPetsView,
-                    'Gestión de mascotas'
-                )
+                rutaAdmin('mascotas', AdminPetsView, 'Gestión de mascotas'),
+
+                rutaAdmin('adopciones', AdminAdoptionsView, 'Gestión de adopciones')
             ]
         }
     ]
 })
 
 // PROTECCIÓN DE RUTAS
-
 router.beforeEach((to) => {
-
     const auth = useAuthStore()
     const adminAuth = useAdminAuthStore()
 
     // Rutas administrativas
-
     if (to.meta.requiereAdminAuth) {
-
         if (!adminAuth.autenticado) {
             return { name: 'admin-login' }
         }
@@ -278,7 +229,6 @@ router.beforeEach((to) => {
     }
 
     // Login administrativo
-
     if (
         to.meta.soloInvitadosAdmin &&
         adminAuth.autenticado
@@ -287,12 +237,10 @@ router.beforeEach((to) => {
     }
 
     // Rutas protegidas del cliente
-
     if (
         to.meta.requiereAuth &&
         !auth.autenticado
     ) {
-
         if (to.name === 'agendar-cita') {
             return {
                 name: 'login',
@@ -319,7 +267,6 @@ router.beforeEach((to) => {
     }
 
     // Login del cliente
-
     if (
         to.meta.soloInvitados &&
         auth.autenticado

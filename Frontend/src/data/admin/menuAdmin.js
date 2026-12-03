@@ -54,7 +54,7 @@ export const gruposMenuAdmin = [
         opciones: [
             opcion('Veterinaria', Stethoscope, 'veterinaria', true),
             opcion('Mascotas', PawPrint, 'mascotas', true),
-            opcion('Adopciones', HeartHandshake, 'adopciones')
+            opcion('Adopciones', HeartHandshake, 'adopciones', true)
         ]
     },
     {
