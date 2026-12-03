@@ -1,4 +1,3 @@
-
 <script setup>
 import {
     ShoppingCart,
@@ -8,7 +7,9 @@ import {
 } from 'lucide-vue-next'
 
 import { ref } from 'vue'
+import { RouterLink } from 'vue-router'
 
+// Recibir la información del producto
 defineProps({
     producto: {
         type: Object,
@@ -16,8 +17,10 @@ defineProps({
     }
 })
 
+// Estado temporal de favoritos
 const favorito = ref(false)
 
+// Formatear precios en pesos colombianos
 const formatearPrecio = (precio) => {
     return new Intl.NumberFormat('es-CO', {
         style: 'currency',
@@ -31,7 +34,11 @@ const formatearPrecio = (precio) => {
 
     <article class="product-card">
 
+        <!-- Imagen del producto -->
+
         <div class="producto-imagen">
+
+            <!-- Descuento -->
 
             <span
                 v-if="producto.descuento"
@@ -40,29 +47,50 @@ const formatearPrecio = (precio) => {
                 -{{ producto.descuento }}%
             </span>
 
+            <!-- Botón de favoritos -->
+
             <button
                 type="button"
                 class="btn-favorito"
                 :class="{ activo: favorito }"
                 :aria-pressed="favorito"
-                aria-label="Marcar como favorito"
+                :aria-label="favorito
+                    ? 'Quitar de favoritos'
+                    : 'Marcar como favorito'"
                 @click="favorito = !favorito"
             >
+
                 <Heart
                     :size="20"
                     :fill="favorito ? 'currentColor' : 'none'"
                 />
+
             </button>
 
-            <img
-                v-if="producto.imagen"
-                :src="producto.imagen"
-                :alt="producto.nombre"
+            <!-- Enlace a los detalles del producto -->
+
+            <RouterLink
+                :to="{
+                    name: 'detalle-producto',
+                    params: { id: producto.id }
+                }"
+                class="enlace-imagen"
+                :aria-label="'Ver detalles de ' + producto.nombre"
             >
 
-            <Package v-else :size="80" />
+                <img
+                    v-if="producto.imagen"
+                    :src="producto.imagen"
+                    :alt="producto.nombre"
+                >
+
+                <Package v-else :size="80" />
+
+            </RouterLink>
 
         </div>
+
+        <!-- Información del producto -->
 
         <div class="producto-info">
 
@@ -70,7 +98,25 @@ const formatearPrecio = (precio) => {
                 {{ producto.categoria }}
             </span>
 
-            <h3>{{ producto.nombre }}</h3>
+            <!-- Nombre con enlace a los detalles -->
+
+            <h3>
+
+                <RouterLink
+                    :to="{
+                        name: 'detalle-producto',
+                        params: { id: producto.id }
+                    }"
+                    class="enlace-nombre"
+                >
+
+                    {{ producto.nombre }}
+
+                </RouterLink>
+
+            </h3>
+
+            <!-- Calificación -->
 
             <div class="calificacion">
 
@@ -89,6 +135,8 @@ const formatearPrecio = (precio) => {
 
             </div>
 
+            <!-- Precios -->
+
             <div class="precios">
 
                 <span class="precio-actual">
@@ -104,7 +152,14 @@ const formatearPrecio = (precio) => {
 
             </div>
 
-            <button class="btn-carrito" type="button">
+            <!-- Botón del carrito -->
+
+            <button
+                class="btn-carrito"
+                type="button"
+                disabled
+                title="Disponible en el próximo módulo"
+            >
 
                 <ShoppingCart :size="18" />
 
@@ -119,6 +174,8 @@ const formatearPrecio = (precio) => {
 </template>
 
 <style scoped>
+
+/* Tarjeta del producto */
 
 .product-card {
     background-color: var(--color-blanco);
@@ -148,10 +205,27 @@ const formatearPrecio = (precio) => {
     padding: 25px;
 }
 
+/* Enlace de la imagen */
+
+.enlace-imagen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    color: inherit;
+    cursor: pointer;
+}
+
 .producto-imagen img {
     width: 100%;
     height: 100%;
     object-fit: contain;
+    transition: transform 0.3s ease;
+}
+
+.enlace-imagen:hover img {
+    transform: scale(1.05);
 }
 
 /* Descuento */
@@ -160,12 +234,14 @@ const formatearPrecio = (precio) => {
     position: absolute;
     top: 15px;
     left: 15px;
+    z-index: 2;
     background-color: #FF914D;
     color: #173B63;
     padding: 5px 10px;
     border-radius: 7px;
     font-size: 12px;
     font-weight: 700;
+    pointer-events: none;
 }
 
 /* Favoritos */
@@ -174,6 +250,7 @@ const formatearPrecio = (precio) => {
     position: absolute;
     top: 15px;
     right: 15px;
+    z-index: 2;
     width: 38px;
     height: 38px;
     display: flex;
@@ -183,6 +260,7 @@ const formatearPrecio = (precio) => {
     border-radius: 50%;
     background-color: white;
     color: var(--color-primario);
+    cursor: pointer;
     transition: var(--transicion);
 }
 
@@ -211,6 +289,28 @@ const formatearPrecio = (precio) => {
     font-weight: 600;
     color: var(--color-primario);
     margin-bottom: 12px;
+}
+
+/* Enlace del nombre */
+
+.enlace-nombre {
+    color: var(--color-primario);
+    text-decoration: none;
+    transition: var(--transicion);
+    cursor: pointer;
+}
+
+.enlace-nombre:hover {
+    color: #C65F20;
+}
+
+/* Navegación con teclado */
+
+.enlace-imagen:focus-visible,
+.enlace-nombre:focus-visible {
+    outline: 2px solid var(--color-primario);
+    outline-offset: 4px;
+    border-radius: 5px;
 }
 
 /* Calificación */
@@ -266,11 +366,17 @@ const formatearPrecio = (precio) => {
     border-radius: 10px;
     font-size: 13px;
     font-weight: 600;
+    cursor: pointer;
     transition: var(--transicion);
 }
 
-.btn-carrito:hover {
+.btn-carrito:hover:not(:disabled) {
     background-color: #102D4D;
+}
+
+.btn-carrito:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
 }
 
 </style>
