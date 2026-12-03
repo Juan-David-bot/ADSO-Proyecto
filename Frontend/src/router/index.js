@@ -18,15 +18,21 @@ import CartView from '../views/cart/CartView.vue'
 // Vista de favoritos
 import FavoritesView from '../views/favorites/FavoritesView.vue'
 
+// Vista del perfil
+import ProfileView from '../views/profile/ProfileView.vue'
+
 // Vistas de autenticación
 import RegisterView from '../views/auth/RegisterView.vue'
 import LoginView from '../views/auth/LoginView.vue'
+
+// Store de autenticación
+import { useAuthStore } from '../stores/auth'
 
 const router = createRouter({
 
     history: createWebHistory(import.meta.env.BASE_URL),
 
-    // Controlar el desplazamiento entre páginas
+    // Controlar el desplazamiento
     scrollBehavior(to, from, savedPosition) {
 
         if (savedPosition) {
@@ -74,6 +80,16 @@ const router = createRouter({
                     path: 'favoritos',
                     name: 'favoritos',
                     component: FavoritesView
+                },
+
+                {
+                    path: 'perfil',
+                    name: 'perfil',
+                    component: ProfileView,
+
+                    meta: {
+                        requiereAuth: true
+                    }
                 }
 
             ]
@@ -89,19 +105,63 @@ const router = createRouter({
                 {
                     path: 'registro',
                     name: 'registro',
-                    component: RegisterView
+                    component: RegisterView,
+
+                    meta: {
+                        soloInvitados: true
+                    }
                 },
 
                 {
                     path: 'login',
                     name: 'login',
-                    component: LoginView
+                    component: LoginView,
+
+                    meta: {
+                        soloInvitados: true
+                    }
                 }
 
             ]
         }
 
     ]
+
+})
+
+// Control de navegación
+router.beforeEach((to) => {
+
+    const auth = useAuthStore()
+
+    // Evitar entrar al perfil sin sesión
+
+    if (
+        to.meta.requiereAuth &&
+        !auth.autenticado
+    ) {
+
+        return {
+            name: 'login'
+        }
+
+    }
+
+    // Evitar entrar al login o registro
+    // cuando ya existe una sesión
+
+    if (
+        to.meta.soloInvitados &&
+        auth.autenticado
+    ) {
+
+        return {
+            name: 'perfil'
+        }
+
+    }
+
+    return true
 
 })
 

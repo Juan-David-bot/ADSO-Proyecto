@@ -7,41 +7,60 @@ import {
     PawPrint,
     Search,
     UserRound,
+    UserRoundCheck,
     Heart,
     ShoppingCart
 } from 'lucide-vue-next'
 
 import { useCarritoStore } from '../../stores/carrito'
 import { useFavoritosStore } from '../../stores/favoritos'
+import { useAuthStore } from '../../stores/auth'
 
 // Configuración del Router
 const router = useRouter()
 
-// Conectar con los Stores de Pinia
+// Stores de Pinia
 const carrito = useCarritoStore()
 const favoritos = useFavoritosStore()
+const auth = useAuthStore()
 
-// Variable del buscador
+// Buscador
 const busqueda = ref('')
 
 // Ir a la página principal
 function irInicio() {
+
     router.push('/')
+
 }
 
-// Ir al inicio de sesión
-function irLogin() {
-    router.push('/login')
+// Ir a la cuenta del usuario
+function irMiCuenta() {
+
+    if (auth.autenticado) {
+
+        router.push('/perfil')
+
+    } else {
+
+        router.push('/login')
+
+    }
+
 }
 
-// Ir a la página de favoritos
+// Ir a favoritos
 function irFavoritos() {
+
     router.push('/favoritos')
+
 }
 
-// Ir al carrito de compras
+// Ir al carrito
 function irCarrito() {
+
     router.push('/carrito')
+
 }
 
 // Buscar productos
@@ -63,7 +82,7 @@ function buscarProductos() {
 
         <div class="contenedor header-content">
 
-            <!-- Logo de PetZone -->
+            <!-- Logo -->
 
             <button
                 class="logo"
@@ -80,7 +99,7 @@ function buscarProductos() {
 
             </button>
 
-            <!-- Buscador de productos -->
+            <!-- Buscador -->
 
             <form
                 class="buscador"
@@ -105,21 +124,39 @@ function buscarProductos() {
 
             </form>
 
-            <!-- Acciones del Header -->
+            <!-- Acciones -->
 
             <div class="acciones">
 
                 <!-- Mi cuenta -->
 
                 <button
-                    class="accion"
+                    class="accion accion-cuenta"
                     type="button"
-                    @click="irLogin"
+                    :aria-label="auth.autenticado
+                        ? 'Ir a mi perfil'
+                        : 'Iniciar sesión'"
+                    @click="irMiCuenta"
                 >
 
-                    <UserRound :size="26" />
+                    <UserRoundCheck
+                        v-if="auth.autenticado"
+                        :size="26"
+                        class="usuario-activo"
+                    />
 
-                    <span>Mi cuenta</span>
+                    <UserRound
+                        v-else
+                        :size="26"
+                    />
+
+                    <span class="nombre-cuenta">
+
+                        {{ auth.autenticado
+                            ? 'Hola, ' + auth.usuario.nombre
+                            : 'Mi cuenta' }}
+
+                    </span>
 
                 </button>
 
@@ -142,8 +179,6 @@ function buscarProductos() {
                                     favoritos.totalFavoritos > 0
                             }"
                         />
-
-                        <!-- Contador de favoritos -->
 
                         <Transition
                             name="contador"
@@ -170,7 +205,7 @@ function buscarProductos() {
 
                 </button>
 
-                <!-- Carrito de compras -->
+                <!-- Carrito -->
 
                 <button
                     class="accion"
@@ -183,8 +218,6 @@ function buscarProductos() {
                     <div class="carrito-icono">
 
                         <ShoppingCart :size="26" />
-
-                        <!-- Contador del carrito -->
 
                         <Transition
                             name="contador"
@@ -220,17 +253,15 @@ function buscarProductos() {
 
 <style scoped>
 
-/* Encabezado principal */
+/* Encabezado flotante */
 
 .header {
     position: sticky;
     top: 0;
     z-index: 1000;
-
     background-color: var(--color-blanco);
     border-bottom: 1px solid var(--color-borde);
     padding: 22px 0;
-
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
 }
 
@@ -241,7 +272,7 @@ function buscarProductos() {
     gap: 35px;
 }
 
-/* Logo de PetZone */
+/* Logo */
 
 .logo {
     display: flex;
@@ -310,7 +341,7 @@ function buscarProductos() {
     color: var(--color-secundario);
 }
 
-/* Acciones del Header */
+/* Acciones */
 
 .acciones {
     display: flex;
@@ -340,6 +371,20 @@ function buscarProductos() {
     color: var(--color-secundario);
 }
 
+/* Cuenta del usuario */
+
+.usuario-activo {
+    color: #26966A;
+}
+
+.nombre-cuenta {
+    display: block;
+    max-width: 115px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* Iconos con contador */
 
 .carrito-icono,
@@ -360,7 +405,7 @@ function buscarProductos() {
     color: #E53935;
 }
 
-/* Contadores dinámicos */
+/* Contadores */
 
 .accion .contador {
     position: absolute;
@@ -377,21 +422,17 @@ function buscarProductos() {
     font-weight: 700;
 }
 
-/* Contador del carrito */
-
 .contador-carrito {
     background-color: var(--color-secundario);
     color: var(--color-primario);
 }
-
-/* Contador de favoritos */
 
 .contador-favoritos {
     background-color: #E53935;
     color: white;
 }
 
-/* Animación de los contadores */
+/* Animaciones */
 
 .contador-enter-active,
 .contador-leave-active {
@@ -451,6 +492,10 @@ function buscarProductos() {
     .acciones {
         width: 100%;
         justify-content: center;
+    }
+
+    .nombre-cuenta {
+        max-width: 90px;
     }
 
 }

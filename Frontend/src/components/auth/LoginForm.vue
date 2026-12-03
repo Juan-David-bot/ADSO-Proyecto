@@ -1,6 +1,7 @@
 
 <script setup>
 import { reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
 import {
     Mail,
@@ -8,8 +9,17 @@ import {
     Eye,
     EyeOff,
     ArrowRight,
-    CircleCheck
+    CircleCheck,
+    Info
 } from 'lucide-vue-next'
+
+import { useAuthStore } from '../../stores/auth'
+
+// Configuración del Router
+const router = useRouter()
+
+// Conectar con Pinia
+const auth = useAuthStore()
 
 // Datos del inicio de sesión
 const credenciales = reactive({
@@ -24,16 +34,21 @@ const mostrarContrasena = ref(false)
 // Mensajes del formulario
 const errores = ref({})
 const loginValidado = ref(false)
+const mensajeGeneral = ref('')
 
 // Validar los campos
 function validarFormulario() {
 
     errores.value = {}
     loginValidado.value = false
+    mensajeGeneral.value = ''
+
+    // Validar correo electrónico
 
     if (!credenciales.correo.trim()) {
 
-        errores.value.correo = 'Ingresa tu correo electrónico.'
+        errores.value.correo =
+            'Ingresa tu correo electrónico.'
 
     } else if (
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
@@ -41,27 +56,68 @@ function validarFormulario() {
         )
     ) {
 
-        errores.value.correo = 'Ingresa un correo válido.'
+        errores.value.correo =
+            'Ingresa un correo válido.'
 
     }
 
-    if (!credenciales.contrasena) {
+    // Validar contraseña
 
-        errores.value.contrasena = 'Ingresa tu contraseña.'
+    if (!credenciales.contrasena.trim()) {
+
+        errores.value.contrasena =
+            'Ingresa tu contraseña.'
 
     }
 
     return Object.keys(errores.value).length === 0
+
 }
 
 // Procesar el inicio de sesión
-function iniciarSesion() {
+async function iniciarSesion() {
+
+    // Comprobar las validaciones
 
     if (!validarFormulario()) {
         return
     }
 
+    // Crear una sesión de demostración
+
+    const resultado = auth.iniciarSesionDemo(
+        credenciales.correo
+    )
+
+    if (!resultado.exito) {
+
+        mensajeGeneral.value = resultado.mensaje
+
+        return
+
+    }
+
+    // Confirmar inicio de sesión
+
     loginValidado.value = true
+
+    // Limpiar la contraseña
+
+    credenciales.contrasena = ''
+    mostrarContrasena.value = false
+
+    // Regresar temporalmente al inicio
+
+    await router.replace('/perfil')
+
+}
+
+// Recuperación de contraseña
+function recuperarContrasena() {
+
+    mensajeGeneral.value =
+        'La recuperación de contraseña estará disponible cuando conectemos el servidor.'
+
 }
 </script>
 
@@ -102,7 +158,9 @@ function iniciarSesion() {
                 v-if="errores.correo"
                 class="mensaje-error"
             >
+
                 {{ errores.correo }}
+
             </span>
 
         </div>
@@ -159,7 +217,9 @@ function iniciarSesion() {
                 v-if="errores.contrasena"
                 class="mensaje-error"
             >
+
                 {{ errores.contrasena }}
+
             </span>
 
         </div>
@@ -168,20 +228,30 @@ function iniciarSesion() {
 
         <div class="opciones-login">
 
-            <label class="recordarme">
+            <label
+                class="recordarme"
+                title="Disponible con la autenticación real"
+            >
 
                 <input
                     type="checkbox"
                     v-model="credenciales.recordarme"
+                    disabled
                 >
 
                 Recordarme
 
             </label>
 
-            <span class="recuperar-contrasena">
+            <button
+                type="button"
+                class="recuperar-contrasena"
+                @click="recuperarContrasena"
+            >
+
                 ¿Olvidaste tu contraseña?
-            </span>
+
+            </button>
 
         </div>
 
@@ -198,7 +268,7 @@ function iniciarSesion() {
 
         </button>
 
-        <!-- Mensaje provisional -->
+        <!-- Mensaje de confirmación -->
 
         <div
             v-if="loginValidado"
@@ -209,9 +279,37 @@ function iniciarSesion() {
             <CircleCheck :size="22" />
 
             <span>
-                Datos validados correctamente.
-                Autenticación pendiente de conexión
-                con el servidor.
+                Sesión de demostración iniciada correctamente.
+            </span>
+
+        </div>
+
+        <!-- Mensajes informativos -->
+
+        <div
+            v-if="mensajeGeneral"
+            class="mensaje-informativo"
+            role="status"
+        >
+
+            <Info :size="20" />
+
+            <span>{{ mensajeGeneral }}</span>
+
+        </div>
+
+        <!-- Información del modo de demostración -->
+
+        <div class="aviso-demo">
+
+            <Info :size="18" />
+
+            <span>
+
+                Modo de demostración. Utiliza un correo
+                y una contraseña ficticios para probar
+                el funcionamiento de la aplicación.
+
             </span>
 
         </div>
@@ -294,6 +392,7 @@ function iniciarSesion() {
     border: none;
     background-color: transparent;
     color: #64748B;
+    cursor: pointer;
 }
 
 .btn-ojo:hover {
@@ -310,6 +409,8 @@ function iniciarSesion() {
     flex-wrap: wrap;
 }
 
+/* Recordar sesión */
+
 .recordarme {
     display: flex;
     align-items: center;
@@ -325,10 +426,27 @@ function iniciarSesion() {
     cursor: pointer;
 }
 
+.recordarme input:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+/* Recuperación de contraseña */
+
 .recuperar-contrasena {
     color: var(--color-primario);
     font-size: 13px;
     font-weight: 600;
+    background-color: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transition: var(--transicion);
+}
+
+.recuperar-contrasena:hover {
+    color: #C65F20;
+    text-decoration: underline;
 }
 
 /* Botón principal */
@@ -346,6 +464,7 @@ function iniciarSesion() {
     color: var(--color-blanco);
     font-size: 15px;
     font-weight: 600;
+    cursor: pointer;
     transition: var(--transicion);
 }
 
@@ -378,10 +497,50 @@ function iniciarSesion() {
     border-radius: 10px;
     color: #166534;
     font-size: 13px;
+    line-height: 1.5;
 }
 
 .mensaje-exito svg {
     flex-shrink: 0;
+}
+
+/* Mensaje informativo */
+
+.mensaje-informativo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 15px;
+    background-color: #E8EFF7;
+    border: 1px solid #D7E5F3;
+    border-radius: 10px;
+    color: var(--color-primario);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.mensaje-informativo svg {
+    flex-shrink: 0;
+}
+
+/* Aviso temporal de demostración */
+
+.aviso-demo {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 12px;
+    background-color: #F8FAFC;
+    border: 1px solid var(--color-borde);
+    border-radius: 9px;
+    color: var(--color-texto-secundario);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.aviso-demo svg {
+    flex-shrink: 0;
+    color: var(--color-primario);
 }
 
 </style>
