@@ -63,11 +63,8 @@ const opciones = [
 // Función de navegación
 async function navegar(opcion) {
 
-    // Módulos todavía pendientes
-    if (
-        opcion.nombre === 'Veterinaria' ||
-        opcion.nombre === 'Adopciones'
-    ) {
+    // Módulo todavía pendiente
+    if (opcion.nombre === 'Adopciones') {
         return
     }
 
@@ -76,16 +73,9 @@ async function navegar(opcion) {
         query: opcion.query || {}
     }
 
-    // Comprobar los datos enviados al Router
-    console.log('Opción seleccionada:', opcion.nombre)
-    console.log('Destino:', destino)
-
     try {
 
-        const resultado = await router.push(destino)
-
-        console.log('Resultado de navegación:', resultado)
-        console.log('Ruta actual:', router.currentRoute.value.fullPath)
+        await router.push(destino)
 
         menuAbierto.value = false
 

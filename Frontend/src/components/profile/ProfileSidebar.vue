@@ -8,6 +8,7 @@ import {
     Package,
     PawPrint,
     CalendarDays,
+    ClipboardList,
     ShieldCheck,
     LogOut,
     ChevronRight
@@ -60,6 +61,11 @@ const opciones = [
         icono: CalendarDays
     },
     {
+        id: 'historial',
+        nombre: 'Historial veterinario',
+        icono: ClipboardList
+    },
+    {
         id: 'seguridad',
         nombre: 'Seguridad',
         icono: ShieldCheck
@@ -85,16 +91,12 @@ const iniciales = computed(() => {
 
 // Cambiar de sección
 function cambiarSeccion(id) {
-
     emit('cambiar-seccion', id)
-
 }
 
 // Solicitar el cierre de sesión
 function cerrarSesion() {
-
     emit('cerrar-sesion')
-
 }
 </script>
 
@@ -107,21 +109,15 @@ function cerrarSesion() {
         <div class="usuario-informacion">
 
             <div class="avatar">
-
                 {{ iniciales }}
-
             </div>
 
             <h2>
-
                 {{ auth.nombreCompleto || 'Cliente PetZone' }}
-
             </h2>
 
             <p class="correo">
-
                 {{ auth.usuario?.correo }}
-
             </p>
 
             <span class="tipo-usuario">

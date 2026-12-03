@@ -7,11 +7,15 @@ import {
     ArrowRight
 } from 'lucide-vue-next'
 
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
+
 const servicios = [
     'Consultas veterinarias',
     'Vacunación y desparasitación',
     'Controles de salud',
-    'Orientación y prevención'
+    'Orientación telefónica gratuita'
 ]
 
 const imagenVeterinaria = refImagen()
@@ -25,6 +29,13 @@ function refImagen() {
     return imagenes[
         '../../assets/img/banners/veterinaria.png'
     ] || null
+}
+
+// Navegar a la página de veterinaria
+function agendarCita() {
+
+    router.push('/veterinaria')
+
 }
 </script>
 
@@ -96,6 +107,7 @@ function refImagen() {
                 <button
                     class="btn-cita"
                     type="button"
+                    @click="agendarCita"
                 >
 
                     <CalendarDays :size="20" />
@@ -225,6 +237,7 @@ function refImagen() {
     color: var(--color-blanco);
     font-size: 14px;
     font-weight: 600;
+    cursor: pointer;
     transition: var(--transicion);
 }
 

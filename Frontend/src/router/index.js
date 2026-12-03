@@ -5,21 +5,17 @@ import { createRouter, createWebHistory } from 'vue-router'
 import MainLayout from '../layouts/MainLayout.vue'
 import AuthLayout from '../layouts/AuthLayout.vue'
 
-// Vista principal
+// Vistas principales
 import HomeView from '../views/HomeView.vue'
-
-// Vistas de productos
 import ProductsView from '../views/products/ProductsView.vue'
 import ProductDetailView from '../views/products/ProductDetailView.vue'
-
-// Vista del carrito
 import CartView from '../views/cart/CartView.vue'
-
-// Vista de favoritos
 import FavoritesView from '../views/favorites/FavoritesView.vue'
-
-// Vista del perfil
 import ProfileView from '../views/profile/ProfileView.vue'
+
+// Vistas de veterinaria
+import VeterinaryView from '../views/veterinary/VeterinaryView.vue'
+import AppointmentView from '../views/veterinary/AppointmentView.vue'
 
 // Vistas de autenticación
 import RegisterView from '../views/auth/RegisterView.vue'
@@ -32,7 +28,6 @@ const router = createRouter({
 
     history: createWebHistory(import.meta.env.BASE_URL),
 
-    // Controlar el desplazamiento
     scrollBehavior(to, from, savedPosition) {
 
         if (savedPosition) {
@@ -45,7 +40,6 @@ const router = createRouter({
 
     routes: [
 
-        // Páginas de la tienda
         {
             path: '/',
             component: MainLayout,
@@ -86,16 +80,30 @@ const router = createRouter({
                     path: 'perfil',
                     name: 'perfil',
                     component: ProfileView,
+                    meta: {
+                        requiereAuth: true
+                    }
+                },
 
+                {
+                    path: 'veterinaria',
+                    name: 'veterinaria',
+                    component: VeterinaryView
+                },
+
+                {
+                    path: 'veterinaria/agendar',
+                    name: 'agendar-cita',
+                    component: AppointmentView,
                     meta: {
                         requiereAuth: true
                     }
                 }
 
             ]
+
         },
 
-        // Páginas de autenticación
         {
             path: '/',
             component: AuthLayout,
@@ -106,7 +114,6 @@ const router = createRouter({
                     path: 'registro',
                     name: 'registro',
                     component: RegisterView,
-
                     meta: {
                         soloInvitados: true
                     }
@@ -116,30 +123,43 @@ const router = createRouter({
                     path: 'login',
                     name: 'login',
                     component: LoginView,
-
                     meta: {
                         soloInvitados: true
                     }
                 }
 
             ]
+
         }
 
     ]
 
 })
 
-// Control de navegación
+// Protección de rutas
 router.beforeEach((to) => {
 
     const auth = useAuthStore()
 
-    // Evitar entrar al perfil sin sesión
+    // Rutas que requieren sesión
+    if (to.meta.requiereAuth && !auth.autenticado) {
 
-    if (
-        to.meta.requiereAuth &&
-        !auth.autenticado
-    ) {
+        // Conservar el servicio elegido al iniciar sesión
+        if (to.name === 'agendar-cita') {
+
+            return {
+                name: 'login',
+
+                query: {
+                    cita: '1',
+
+                    ...(typeof to.query.servicio === 'string'
+                        ? { servicio: to.query.servicio }
+                        : {})
+                }
+            }
+
+        }
 
         return {
             name: 'login'
@@ -147,13 +167,8 @@ router.beforeEach((to) => {
 
     }
 
-    // Evitar entrar al login o registro
-    // cuando ya existe una sesión
-
-    if (
-        to.meta.soloInvitados &&
-        auth.autenticado
-    ) {
+    // Evitar entrar al login con sesión activa
+    if (to.meta.soloInvitados && auth.autenticado) {
 
         return {
             name: 'perfil'

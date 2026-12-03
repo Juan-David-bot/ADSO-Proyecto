@@ -2,13 +2,18 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
+
+// Componentes del perfil
+import ProfileSidebar from '../../components/profile/ProfileSidebar.vue'
 import PersonalData from '../../components/profile/PersonalData.vue'
 import ProfileAddresses from '../../components/profile/ProfileAddresses.vue'
 import ProfileOrders from '../../components/profile/ProfileOrders.vue'
 import ProfilePets from '../../components/profile/ProfilePets.vue'
 import ProfileAppointments from '../../components/profile/ProfileAppointments.vue'
+import ProfileMedicalHistory from '../../components/profile/ProfileMedicalHistory.vue'
 import ProfileSecurity from '../../components/profile/ProfileSecurity.vue'
 
+// Iconos
 import {
     ChevronRight,
     UserRound,
@@ -16,12 +21,13 @@ import {
     Package,
     PawPrint,
     CalendarDays,
+    ClipboardList,
     ShieldCheck,
     LogOut,
     X
 } from 'lucide-vue-next'
 
-import ProfileSidebar from '../../components/profile/ProfileSidebar.vue'
+// Store de autenticación
 import { useAuthStore } from '../../stores/auth'
 
 // Configuración
@@ -65,6 +71,12 @@ const secciones = {
         titulo: 'Mis citas veterinarias',
         descripcion: 'Consulta tus citas y servicios veterinarios.',
         icono: CalendarDays
+    },
+
+    historial: {
+        titulo: 'Historial veterinario',
+        descripcion: 'Consulta los registros clínicos y el seguimiento veterinario de tus mascotas.',
+        icono: ClipboardList
     },
 
     seguridad: {
@@ -174,6 +186,8 @@ async function confirmarCierreSesion() {
 
             <main class="panel-perfil">
 
+                <!-- Encabezado dinámico -->
+
                 <div class="encabezado-seccion">
 
                     <div class="icono-seccion">
@@ -195,40 +209,47 @@ async function confirmarCierreSesion() {
 
                 </div>
 
-<!-- Datos personales -->
+                <!-- Datos personales -->
 
-<PersonalData
-    v-if="seccionActiva === 'datos'"
-/>
+                <PersonalData
+                    v-if="seccionActiva === 'datos'"
+                />
 
-<!-- Mis direcciones -->
+                <!-- Mis direcciones -->
 
-<ProfileAddresses
-    v-else-if="seccionActiva === 'direcciones'"
-/>
+                <ProfileAddresses
+                    v-else-if="seccionActiva === 'direcciones'"
+                />
 
-<!-- Mis pedidos -->
+                <!-- Mis pedidos -->
 
-<ProfileOrders
-    v-else-if="seccionActiva === 'pedidos'"
-/>
+                <ProfileOrders
+                    v-else-if="seccionActiva === 'pedidos'"
+                />
 
-<!-- Mis mascotas -->
+                <!-- Mis mascotas -->
 
-<ProfilePets
-    v-else-if="seccionActiva === 'mascotas'"
-/>
+                <ProfilePets
+                    v-else-if="seccionActiva === 'mascotas'"
+                />
 
-<!-- Mis citas veterinarias -->
+                <!-- Mis citas veterinarias -->
 
-<ProfileAppointments
-    v-else-if="seccionActiva === 'citas'"
-/>
-<!-- Seguridad -->
+                <ProfileAppointments
+                    v-else-if="seccionActiva === 'citas'"
+                />
 
-<ProfileSecurity
-    v-else-if="seccionActiva === 'seguridad'"
-/>
+                <!-- Historial veterinario -->
+
+                <ProfileMedicalHistory
+                    v-else-if="seccionActiva === 'historial'"
+                />
+
+                <!-- Seguridad -->
+
+                <ProfileSecurity
+                    v-else-if="seccionActiva === 'seguridad'"
+                />
 
                 <!-- Secciones pendientes -->
 

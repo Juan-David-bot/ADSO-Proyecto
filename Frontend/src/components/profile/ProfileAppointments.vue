@@ -1,6 +1,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import {
     CalendarDays,
@@ -17,7 +18,14 @@ import {
     AlertTriangle,
     Info,
     UserRound,
-    ChevronRight
+    ChevronRight,
+    Wallet,
+    MapPin,
+    PhoneCall,
+    FileDown,
+    Mail,
+    MessageCircle,
+    ClipboardList
 } from 'lucide-vue-next'
 
 // Citas ficticias para probar la interfaz
@@ -31,18 +39,44 @@ const citas = ref([
         hora: '10:00',
         veterinario: 'Veterinario de demostración',
         estado: 'Confirmada',
-        motivo: 'Chequeo general de la mascota.'
+        motivo: 'Chequeo general de la mascota.',
+        modalidad: 'Presencial',
+        precio: 45000,
+        metodoPago: 'Presencial',
+        estadoPago: 'Pendiente',
+        medioAgendamiento: 'Web',
+        historial: [
+            {
+                fecha: '2026-12-03',
+                evento: 'Solicitud registrada'
+            },
+            {
+                fecha: '2026-12-03',
+                evento: 'Cita confirmada'
+            }
+        ]
     },
     {
         id: 1002,
         mascota: 'Luna',
         especie: 'Gato',
-        servicio: 'Vacunación',
+        servicio: 'Orientación veterinaria telefónica',
         fecha: '2026-12-15',
         hora: '14:00',
         veterinario: 'Por asignar',
         estado: 'Pendiente',
-        motivo: 'Revisión del esquema de vacunación.'
+        motivo: 'Orientación sobre alimentación y cuidados.',
+        modalidad: 'Telefonica',
+        precio: 0,
+        metodoPago: 'No aplica',
+        estadoPago: 'No aplica',
+        medioAgendamiento: 'Web',
+        historial: [
+            {
+                fecha: '2026-12-03',
+                evento: 'Solicitud registrada'
+            }
+        ]
     },
     {
         id: 1003,
@@ -53,20 +87,42 @@ const citas = ref([
         hora: '09:00',
         veterinario: 'Veterinario de demostración',
         estado: 'Realizada',
-        motivo: 'Control periódico de desparasitación.'
+        motivo: 'Control periódico de desparasitación.',
+        modalidad: 'Presencial',
+        precio: 30000,
+        metodoPago: 'PSE',
+        estadoPago: 'Aprobado',
+        medioAgendamiento: 'Web',
+        historial: [
+            {
+                fecha: '2026-11-18',
+                evento: 'Solicitud registrada'
+            },
+            {
+                fecha: '2026-11-18',
+                evento: 'Pago aprobado'
+            },
+            {
+                fecha: '2026-11-19',
+                evento: 'Cita confirmada'
+            },
+            {
+                fecha: '2026-11-20',
+                evento: 'Atención finalizada'
+            }
+        ],
+        registroClinico: {
+            valoracion: 'Control preventivo de ejemplo.',
+            diagnostico: 'Sin diagnóstico real: registro ficticio.',
+            recomendaciones: 'Seguimiento según indicaciones del profesional.'
+        }
     }
 ])
 
-// Filtro de citas
+// Estados del componente
 const filtroEstado = ref('Todas')
-
-// Cita seleccionada
 const citaSeleccionada = ref(null)
-
-// Cita que se desea cancelar
 const citaCancelar = ref(null)
-
-// Mensajes
 const mensaje = ref('')
 
 // Estados disponibles
@@ -98,11 +154,11 @@ const configuracionEstados = {
     }
 }
 
-// Consultar si una cita se puede cancelar
+// Comprobar si una cita puede cancelarse
 function puedeCancelar(cita) {
 
-    return ['Pendiente', 'Confirmada']
-        .includes(cita.estado)
+    return ['Pendiente', 'Confirmada'].includes(cita.estado)
+        && new Date(`${cita.fecha}T${cita.hora}:00`) > new Date()
 
 }
 
@@ -133,7 +189,7 @@ const citasCanceladas = computed(() => {
 
 })
 
-// Filtrar y ordenar las citas
+// Filtrar y ordenar citas
 const citasFiltradas = computed(() => {
 
     return citas.value
@@ -163,7 +219,7 @@ const citasFiltradas = computed(() => {
 
 })
 
-// Obtener icono de la mascota
+// Obtener icono según la especie
 function obtenerIcono(especie) {
 
     if (especie === 'Perro') {
@@ -212,14 +268,57 @@ function formatearHora(hora) {
 
 }
 
-// Consultar detalles
+// Formatear precio
+function formatearPrecio(precio) {
+
+    if (precio === 0) {
+        return 'Gratis'
+    }
+
+    return new Intl.NumberFormat('es-CO', {
+        style: 'currency',
+        currency: 'COP',
+        maximumFractionDigits: 0
+    }).format(precio)
+
+}
+
+// Obtener modalidad de atención
+function modalidadTexto(cita) {
+
+    return cita.modalidad === 'Telefonica'
+        ? 'Telefónica'
+        : 'Presencial'
+
+}
+
+// Obtener fecha actual
+function fechaLocal() {
+
+    const ahora = new Date()
+
+    const anio = ahora.getFullYear()
+
+    const mes = String(
+        ahora.getMonth() + 1
+    ).padStart(2, '0')
+
+    const dia = String(
+        ahora.getDate()
+    ).padStart(2, '0')
+
+    return `${anio}-${mes}-${dia}`
+
+}
+
+// Consultar detalles de una cita
 function verDetalles(cita) {
 
     citaSeleccionada.value = cita
 
 }
 
-// Cerrar detalles
+// Cerrar modal de detalles
 function cerrarDetalles() {
 
     citaSeleccionada.value = null
@@ -241,7 +340,7 @@ function solicitarCancelacion(cita) {
 
 }
 
-// Cerrar confirmación
+// Cerrar confirmación de cancelación
 function cerrarCancelacion() {
 
     citaCancelar.value = null
@@ -262,6 +361,19 @@ function confirmarCancelacion() {
     if (cita && puedeCancelar(cita)) {
 
         cita.estado = 'Cancelada'
+
+        // Actualizar estado de pago pendiente
+        if (cita.estadoPago === 'Pendiente') {
+
+            cita.estadoPago = 'Sin cobro'
+
+        }
+
+        // Registrar evento en el historial
+        cita.historial.push({
+            fecha: fechaLocal(),
+            evento: 'Cita cancelada por el cliente'
+        })
 
         mensaje.value =
             'Cita cancelada correctamente en la demostración.'
@@ -284,7 +396,9 @@ function confirmarCancelacion() {
             <div class="tarjeta-estadistica">
 
                 <div class="icono-estadistica proximas">
+
                     <CalendarClock :size="24" />
+
                 </div>
 
                 <strong>{{ citasProximas }}</strong>
@@ -296,7 +410,9 @@ function confirmarCancelacion() {
             <div class="tarjeta-estadistica">
 
                 <div class="icono-estadistica realizadas">
+
                     <CircleCheck :size="24" />
+
                 </div>
 
                 <strong>{{ citasRealizadas }}</strong>
@@ -308,7 +424,9 @@ function confirmarCancelacion() {
             <div class="tarjeta-estadistica">
 
                 <div class="icono-estadistica canceladas">
+
                     <CalendarX :size="24" />
+
                 </div>
 
                 <strong>{{ citasCanceladas }}</strong>
@@ -339,18 +457,16 @@ function confirmarCancelacion() {
 
             </div>
 
-            <button
-                type="button"
+            <RouterLink
+                :to="{ name: 'agendar-cita' }"
                 class="btn-principal"
-                title="Disponible en el módulo de veterinaria"
-                disabled
             >
 
                 <Plus :size="18" />
 
                 Agendar cita
 
-            </button>
+            </RouterLink>
 
         </div>
 
@@ -359,7 +475,9 @@ function confirmarCancelacion() {
         <div class="filtro-citas">
 
             <label for="estado-cita">
+
                 Filtrar por estado
+
             </label>
 
             <select
@@ -440,6 +558,8 @@ function confirmarCancelacion() {
 
                                 {{ cita.mascota }}
 
+                                · {{ cita.especie }}
+
                                 · Cita #VT-{{ cita.id }}
 
                             </p>
@@ -508,6 +628,49 @@ function confirmarCancelacion() {
 
                     </div>
 
+                    <!-- Modalidad -->
+
+                    <div class="dato-cita">
+
+                        <component
+                            :is="cita.modalidad === 'Telefonica'
+                                ? PhoneCall
+                                : MapPin"
+                            :size="20"
+                        />
+
+                        <div>
+
+                            <span>Modalidad</span>
+
+                            <strong>
+
+                                {{ modalidadTexto(cita) }}
+
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Método de pago -->
+
+                    <div class="dato-cita">
+
+                        <Wallet :size="20" />
+
+                        <div>
+
+                            <span>Método de pago</span>
+
+                            <strong>{{ cita.metodoPago }}</strong>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Veterinario -->
+
                     <div class="dato-cita dato-completo">
 
                         <UserRound :size="20" />
@@ -519,6 +682,49 @@ function confirmarCancelacion() {
                             <strong>{{ cita.veterinario }}</strong>
 
                         </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Resumen del pago -->
+
+                <div class="resumen-pago">
+
+                    <div>
+
+                        <span>Estado del pago</span>
+
+                        <strong
+                            :class="{
+                                'pago-aprobado':
+                                    cita.estadoPago === 'Aprobado',
+
+                                'pago-pendiente':
+                                    cita.estadoPago === 'Pendiente'
+                            }"
+                        >
+
+                            {{ cita.estadoPago }}
+
+                        </strong>
+
+                    </div>
+
+                    <div class="valor-pago">
+
+                        <span>Valor del servicio</span>
+
+                        <strong
+                            class="precio-cita"
+                            :class="{
+                                gratuito: cita.precio === 0
+                            }"
+                        >
+
+                            {{ formatearPrecio(cita.precio) }}
+
+                        </strong>
 
                     </div>
 
@@ -537,6 +743,33 @@ function confirmarCancelacion() {
                         Ver detalles
 
                         <ChevronRight :size="17" />
+
+                    </button>
+
+                    <button
+                        type="button"
+                        class="btn-detalles"
+                        title="Disponible al conectar el servidor"
+                        disabled
+                    >
+
+                        <FileDown :size="17" />
+
+                        PDF
+
+                    </button>
+
+                    <button
+                        v-if="cita.estado === 'Realizada'
+                            && cita.registroClinico"
+                        type="button"
+                        class="btn-detalles"
+                        @click="verDetalles(cita)"
+                    >
+
+                        <ClipboardList :size="17" />
+
+                        Registro clínico
 
                     </button>
 
@@ -599,6 +832,18 @@ function confirmarCancelacion() {
 
             </button>
 
+            <RouterLink
+                v-else
+                :to="{ name: 'agendar-cita' }"
+                class="btn-principal"
+            >
+
+                <Plus :size="18" />
+
+                Agendar mi primera cita
+
+            </RouterLink>
+
         </div>
 
         <!-- Aviso provisional -->
@@ -610,10 +855,10 @@ function confirmarCancelacion() {
             <p>
 
                 Las citas mostradas son ejemplos de
-                demostración. El agendamiento y la
-                disponibilidad real estarán disponibles
-                en el módulo de veterinaria y con la
-                conexión al servidor.
+                demostración. El almacenamiento de citas,
+                los pagos, los registros clínicos y el envío
+                de comprobantes se habilitarán cuando
+                conectemos PetZone con el servidor.
 
             </p>
 
@@ -638,6 +883,8 @@ function confirmarCancelacion() {
                         aria-modal="true"
                         aria-labelledby="titulo-detalles-cita"
                     >
+
+                        <!-- Encabezado del modal -->
 
                         <div class="modal-encabezado">
 
@@ -674,7 +921,13 @@ function confirmarCancelacion() {
 
                         <div class="servicio-detalle">
 
-                            <Stethoscope :size="35" />
+                            <component
+                                :is="citaSeleccionada.modalidad ===
+                                    'Telefonica'
+                                    ? PhoneCall
+                                    : Stethoscope"
+                                :size="35"
+                            />
 
                             <div>
 
@@ -750,6 +1003,69 @@ function confirmarCancelacion() {
 
                             </div>
 
+                            <div class="campo-detalle">
+
+                                <span>Modalidad</span>
+
+                                <strong>
+
+                                    {{ modalidadTexto(
+                                        citaSeleccionada
+                                    ) }}
+
+                                </strong>
+
+                            </div>
+
+                            <div class="campo-detalle">
+
+                                <span>Medio de agendamiento</span>
+
+                                <strong>
+
+                                    {{ citaSeleccionada.medioAgendamiento
+                                        === 'Web'
+                                        ? 'Página web'
+                                        : 'Llamada telefónica' }}
+
+                                </strong>
+
+                            </div>
+
+                            <div class="campo-detalle">
+
+                                <span>Método de pago</span>
+
+                                <strong>
+
+                                    {{ citaSeleccionada.metodoPago }}
+
+                                </strong>
+
+                            </div>
+
+                            <div class="campo-detalle">
+
+                                <span>Estado del pago</span>
+
+                                <strong
+                                    :class="{
+                                        'pago-aprobado':
+                                            citaSeleccionada.estadoPago
+                                            === 'Aprobado',
+
+                                        'pago-pendiente':
+                                            citaSeleccionada.estadoPago
+                                            === 'Pendiente'
+                                    }"
+                                >
+
+                                    {{ citaSeleccionada.estadoPago }}
+
+                                </strong>
+
+                            </div>
+
                             <div class="campo-detalle campo-completo">
 
                                 <span>Profesional asignado</span>
@@ -776,7 +1092,227 @@ function confirmarCancelacion() {
 
                         </div>
 
+                        <!-- Total del servicio -->
+
+                        <div class="total-detalle">
+
+                            <span>Valor del servicio</span>
+
+                            <strong
+                                :class="{
+                                    gratuito:
+                                        citaSeleccionada.precio === 0
+                                }"
+                            >
+
+                                {{ formatearPrecio(
+                                    citaSeleccionada.precio
+                                ) }}
+
+                            </strong>
+
+                        </div>
+
+                        <!-- Seguimiento de la cita -->
+
+                        <section class="detalle-adicional">
+
+                            <h3>
+
+                                <CalendarClock :size="20" />
+
+                                Seguimiento de la cita
+
+                            </h3>
+
+                            <ul class="linea-tiempo">
+
+                                <li
+                                    v-for="(registro, indice)
+                                        in citaSeleccionada.historial"
+                                    :key="indice"
+                                >
+
+                                    <CircleCheck :size="20" />
+
+                                    <div>
+
+                                        <strong>
+
+                                            {{ registro.evento }}
+
+                                        </strong>
+
+                                        <span>
+
+                                            {{ formatearFecha(
+                                                registro.fecha
+                                            ) }}
+
+                                        </span>
+
+                                    </div>
+
+                                </li>
+
+                            </ul>
+
+                        </section>
+
+                        <!-- Registro clínico -->
+
+                        <section
+                            v-if="citaSeleccionada.estado === 'Realizada'
+                                && citaSeleccionada.registroClinico"
+                            class="detalle-adicional"
+                        >
+
+                            <h3>
+
+                                <ClipboardList :size="20" />
+
+                                Registro de atención veterinaria
+
+                            </h3>
+
+                            <div class="registro-clinico">
+
+                                <div class="campo-clinico">
+
+                                    <span>Valoración clínica</span>
+
+                                    <p>
+
+                                        {{ citaSeleccionada
+                                            .registroClinico.valoracion }}
+
+                                    </p>
+
+                                </div>
+
+                                <div class="campo-clinico">
+
+                                    <span>Diagnóstico</span>
+
+                                    <p>
+
+                                        {{ citaSeleccionada
+                                            .registroClinico.diagnostico }}
+
+                                    </p>
+
+                                </div>
+
+                                <div class="campo-clinico">
+
+                                    <span>
+
+                                        Tratamiento y recomendaciones
+
+                                    </span>
+
+                                    <p>
+
+                                        {{ citaSeleccionada
+                                            .registroClinico.recomendaciones }}
+
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                            <p class="nota-comprobante">
+
+                                Registro clínico ficticio para
+                                demostrar el funcionamiento
+                                de la interfaz.
+
+                            </p>
+
+                        </section>
+
+                        <!-- Comprobante -->
+
+                        <section class="detalle-adicional">
+
+                            <h3>
+
+                                <FileDown :size="20" />
+
+                                Comprobante de la cita
+
+                            </h3>
+
+                            <div class="acciones-comprobante">
+
+                                <button
+                                    type="button"
+                                    class="btn-detalles"
+                                    disabled
+                                >
+
+                                    <FileDown :size="18" />
+
+                                    Descargar PDF
+
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="btn-detalles"
+                                    disabled
+                                >
+
+                                    <Mail :size="18" />
+
+                                    Enviar por correo
+
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="btn-detalles btn-whatsapp"
+                                    disabled
+                                >
+
+                                    <MessageCircle :size="18" />
+
+                                    Enviar por WhatsApp
+
+                                </button>
+
+                            </div>
+
+                            <p class="nota-comprobante">
+
+                                Estas opciones estarán disponibles
+                                cuando habilitemos la generación
+                                y el envío de comprobantes
+                                desde el servidor.
+
+                            </p>
+
+                        </section>
+
+                        <!-- Acciones finales -->
+
                         <div class="modal-acciones">
+
+                            <button
+                                v-if="puedeCancelar(citaSeleccionada)"
+                                type="button"
+                                class="btn-cancelar-cita"
+                                @click="solicitarCancelacion(
+                                    citaSeleccionada
+                                )"
+                            >
+
+                                <CalendarX :size="18" />
+
+                                Cancelar cita
+
+                            </button>
 
                             <button
                                 type="button"
@@ -850,6 +1386,22 @@ function confirmarCancelacion() {
 
                         </p>
 
+                        <div class="aviso-cancelacion">
+
+                            <Info :size="18" />
+
+                            <p>
+
+                                La cita permanecerá en el historial
+                                con el estado Cancelada.
+
+                                Esta acción es de demostración y
+                                no genera reembolsos reales.
+
+                            </p>
+
+                        </div>
+
                         <div class="modal-acciones">
 
                             <button
@@ -888,7 +1440,9 @@ function confirmarCancelacion() {
 
 <style scoped>
 
-/* Contenedor principal */
+/* ========================================
+   CONTENEDOR PRINCIPAL
+======================================== */
 
 .mis-citas {
     display: flex;
@@ -896,7 +1450,9 @@ function confirmarCancelacion() {
     gap: 25px;
 }
 
-/* Estadísticas */
+/* ========================================
+   ESTADÍSTICAS
+======================================== */
 
 .estadisticas {
     display: grid;
@@ -950,7 +1506,9 @@ function confirmarCancelacion() {
     color: var(--color-texto-secundario);
 }
 
-/* Encabezado */
+/* ========================================
+   ENCABEZADO
+======================================== */
 
 .encabezado-citas {
     display: flex;
@@ -984,6 +1542,8 @@ function confirmarCancelacion() {
     border-radius: 9px;
     font-size: 13px;
     font-weight: 600;
+    font-family: inherit;
+    text-decoration: none;
     cursor: pointer;
     transition: var(--transicion);
 }
@@ -997,7 +1557,9 @@ function confirmarCancelacion() {
     cursor: not-allowed;
 }
 
-/* Filtro */
+/* ========================================
+   FILTRO
+======================================== */
 
 .filtro-citas {
     display: flex;
@@ -1028,7 +1590,9 @@ function confirmarCancelacion() {
     border-color: var(--color-primario);
 }
 
-/* Listado */
+/* ========================================
+   LISTADO DE CITAS
+======================================== */
 
 .lista-citas {
     display: flex;
@@ -1083,15 +1647,20 @@ function confirmarCancelacion() {
 .cita-identificacion h3 {
     color: var(--color-primario);
     font-size: 16px;
+    line-height: 1.5;
     margin-bottom: 6px;
+    overflow-wrap: anywhere;
 }
 
 .cita-identificacion p {
     color: var(--color-texto-secundario);
     font-size: 12px;
+    line-height: 1.6;
 }
 
-/* Estados */
+/* ========================================
+   ESTADOS DE LAS CITAS
+======================================== */
 
 .estado-cita {
     display: inline-flex;
@@ -1123,7 +1692,9 @@ function confirmarCancelacion() {
     color: #DC2626;
 }
 
-/* Información de la cita */
+/* ========================================
+   INFORMACIÓN DE LA CITA
+======================================== */
 
 .cita-informacion {
     display: grid;
@@ -1166,7 +1737,67 @@ function confirmarCancelacion() {
     grid-column: 1 / -1;
 }
 
-/* Acciones */
+/* ========================================
+   INFORMACIÓN DE PAGOS
+======================================== */
+
+.resumen-pago {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 18px;
+    margin: 0 20px 20px;
+    background-color: #F4F7FB;
+    border: 1px solid #DCE6F0;
+    border-radius: 10px;
+}
+
+.resumen-pago > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.resumen-pago span {
+    color: var(--color-texto-secundario);
+    font-size: 12px;
+}
+
+.resumen-pago strong {
+    color: var(--color-primario);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.valor-pago {
+    text-align: right;
+}
+
+.resumen-pago .precio-cita {
+    font-size: 23px;
+    font-weight: 800;
+}
+
+.resumen-pago .pago-aprobado,
+.campo-detalle .pago-aprobado {
+    color: #21865C;
+}
+
+.resumen-pago .pago-pendiente,
+.campo-detalle .pago-pendiente {
+    color: #B85B20;
+}
+
+.resumen-pago .gratuito,
+.total-detalle .gratuito {
+    color: #21865C;
+}
+
+/* ========================================
+   ACCIONES
+======================================== */
 
 .cita-acciones {
     display: flex;
@@ -1187,6 +1818,7 @@ function confirmarCancelacion() {
     padding: 11px 14px;
     border-radius: 8px;
     background-color: transparent;
+    font-family: inherit;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -1198,8 +1830,13 @@ function confirmarCancelacion() {
     color: var(--color-primario);
 }
 
-.btn-detalles:hover {
+.btn-detalles:hover:not(:disabled) {
     background-color: #E8EFF7;
+}
+
+.btn-detalles:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 .btn-cancelar-cita {
@@ -1211,7 +1848,19 @@ function confirmarCancelacion() {
     background-color: #FFF1F1;
 }
 
-/* Estado vacío */
+.btn-principal:focus-visible,
+.btn-detalles:focus-visible,
+.btn-cancelar-cita:focus-visible,
+.btn-cerrar:focus-visible,
+.btn-regresar:focus-visible,
+.btn-confirmar:focus-visible {
+    outline: 2px solid var(--color-primario);
+    outline-offset: 3px;
+}
+
+/* ========================================
+   ESTADO VACÍO
+======================================== */
 
 .citas-vacias {
     display: flex;
@@ -1246,7 +1895,9 @@ function confirmarCancelacion() {
     line-height: 1.7;
 }
 
-/* Mensajes */
+/* ========================================
+   MENSAJES
+======================================== */
 
 .mensaje-exito,
 .aviso-demo {
@@ -1278,7 +1929,9 @@ function confirmarCancelacion() {
     flex-shrink: 0;
 }
 
-/* Ventanas modales */
+/* ========================================
+   VENTANAS MODALES
+======================================== */
 
 .modal-fondo {
     position: fixed;
@@ -1293,8 +1946,9 @@ function confirmarCancelacion() {
 }
 
 .modal-detalles {
+    box-sizing: border-box;
     width: 100%;
-    max-width: 600px;
+    max-width: 680px;
     max-height: 90vh;
     overflow-y: auto;
     padding: 30px;
@@ -1324,13 +1978,22 @@ function confirmarCancelacion() {
 }
 
 .btn-cerrar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     border: none;
     background-color: transparent;
     color: #64748B;
     cursor: pointer;
 }
 
-/* Servicio seleccionado */
+.btn-cerrar:hover {
+    color: var(--color-primario);
+}
+
+/* ========================================
+   SERVICIO SELECCIONADO
+======================================== */
 
 .servicio-detalle {
     display: flex;
@@ -1350,18 +2013,21 @@ function confirmarCancelacion() {
 .servicio-detalle h3 {
     font-size: 19px;
     margin-bottom: 7px;
+    line-height: 1.5;
 }
 
 .servicio-detalle p {
     font-size: 13px;
 }
 
-/* Datos del modal */
+/* ========================================
+   DATOS DEL MODAL
+======================================== */
 
 .grid-detalles {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
+    gap: 15px;
 }
 
 .campo-detalle {
@@ -1391,11 +2057,185 @@ function confirmarCancelacion() {
     grid-column: 1 / -1;
 }
 
-/* Confirmación de cancelación */
+/* Total de la cita */
+
+.total-detalle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 18px;
+    margin-top: 20px;
+    background-color: #F4F7FB;
+    border: 1px solid #DCE6F0;
+    border-radius: 10px;
+    color: var(--color-primario);
+}
+
+.total-detalle span {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.total-detalle strong {
+    font-size: 25px;
+    font-weight: 800;
+}
+
+/* ========================================
+   SECCIONES ADICIONALES
+======================================== */
+
+.detalle-adicional {
+    padding-top: 22px;
+    margin-top: 25px;
+    border-top: 1px solid var(--color-borde);
+}
+
+.detalle-adicional h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    color: var(--color-primario);
+    font-size: 17px;
+}
+
+.detalle-adicional h3 svg {
+    flex-shrink: 0;
+}
+
+/* ========================================
+   SEGUIMIENTO DE LA CITA
+======================================== */
+
+.linea-tiempo {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.linea-tiempo li {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    padding-bottom: 24px;
+}
+
+.linea-tiempo li:last-child {
+    padding-bottom: 0;
+}
+
+.linea-tiempo li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    top: 22px;
+    bottom: 0;
+    left: 9px;
+    width: 2px;
+    background-color: #D5E3F0;
+}
+
+.linea-tiempo svg {
+    position: relative;
+    flex-shrink: 0;
+    color: #21865C;
+    background-color: white;
+}
+
+.linea-tiempo li div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.linea-tiempo strong {
+    color: var(--color-primario);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.linea-tiempo span {
+    color: var(--color-texto-secundario);
+    font-size: 12px;
+}
+
+/* ========================================
+   REGISTRO CLÍNICO
+======================================== */
+
+.registro-clinico {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 20px;
+    background-color: #F8FAFC;
+    border: 1px solid var(--color-borde);
+    border-radius: 12px;
+}
+
+.campo-clinico {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.campo-clinico + .campo-clinico {
+    padding-top: 18px;
+    border-top: 1px solid var(--color-borde);
+}
+
+.campo-clinico span {
+    color: var(--color-primario);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.campo-clinico p {
+    color: var(--color-texto-secundario);
+    font-size: 13px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+/* ========================================
+   COMPROBANTES Y ENVÍOS
+======================================== */
+
+.acciones-comprobante {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.acciones-comprobante button {
+    flex: 1;
+    min-width: 140px;
+}
+
+.btn-whatsapp {
+    color: #21865C;
+}
+
+.nota-comprobante {
+    margin-top: 13px;
+    color: var(--color-texto-secundario);
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+/* ========================================
+   CONFIRMACIÓN DE CANCELACIÓN
+======================================== */
 
 .modal-confirmacion {
+    box-sizing: border-box;
     width: 100%;
     max-width: 440px;
+    max-height: 90vh;
+    overflow-y: auto;
     padding: 30px;
     border-radius: 20px;
     background-color: white;
@@ -1426,11 +2266,35 @@ function confirmarCancelacion() {
     line-height: 1.7;
 }
 
-/* Acciones de los modales */
+.aviso-cancelacion {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 13px;
+    margin-top: 20px;
+    background-color: #F4F7FB;
+    color: var(--color-primario);
+    border-radius: 9px;
+    text-align: left;
+}
+
+.aviso-cancelacion svg {
+    flex-shrink: 0;
+}
+
+.aviso-cancelacion p {
+    font-size: 11px;
+    line-height: 1.8;
+}
+
+/* ========================================
+   ACCIONES DE LOS MODALES
+======================================== */
 
 .modal-acciones {
     display: flex;
     justify-content: flex-end;
+    flex-wrap: wrap;
     gap: 12px;
     padding-top: 22px;
     margin-top: 25px;
@@ -1441,6 +2305,7 @@ function confirmarCancelacion() {
 .btn-confirmar {
     padding: 13px 16px;
     border-radius: 9px;
+    font-family: inherit;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -1466,7 +2331,9 @@ function confirmarCancelacion() {
     background-color: #B91C1C;
 }
 
-/* Animaciones */
+/* ========================================
+   ANIMACIONES
+======================================== */
 
 .modal-enter-active,
 .modal-leave-active,
@@ -1482,7 +2349,9 @@ function confirmarCancelacion() {
     opacity: 0;
 }
 
-/* Diseño responsive */
+/* ========================================
+   DISEÑO RESPONSIVE
+======================================== */
 
 @media (max-width: 650px) {
 
@@ -1530,6 +2399,27 @@ function confirmarCancelacion() {
         flex-direction: column;
     }
 
+    .resumen-pago {
+        margin: 0 15px 15px;
+        padding: 15px;
+    }
+
+    .resumen-pago .precio-cita {
+        font-size: 20px;
+    }
+
+    .registro-clinico {
+        padding: 15px;
+    }
+
+    .acciones-comprobante {
+        flex-direction: column;
+    }
+
+    .acciones-comprobante button {
+        width: 100%;
+    }
+
 }
 
 @media (max-width: 400px) {
@@ -1550,6 +2440,29 @@ function confirmarCancelacion() {
     .cita-acciones {
         flex-direction: column;
         align-items: stretch;
+    }
+
+    .resumen-pago {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .valor-pago {
+        text-align: left;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .modal-enter-active,
+    .modal-leave-active,
+    .mensaje-enter-active,
+    .mensaje-leave-active,
+    .btn-principal,
+    .btn-detalles,
+    .btn-cancelar-cita {
+        transition: none;
     }
 
 }
