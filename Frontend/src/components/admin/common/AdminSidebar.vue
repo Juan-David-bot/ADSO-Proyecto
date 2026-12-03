@@ -23,7 +23,11 @@ import {
     X
 } from 'lucide-vue-next'
 
+// Store administrativo
+import { useAdminAuthStore } from '../../../stores/adminAuth'
+
 const route = useRoute()
+const adminAuth = useAdminAuthStore()
 
 const props = defineProps({
     colapsado: {
@@ -50,6 +54,7 @@ const grupos = [
                 nombre: 'Dashboard',
                 icono: LayoutDashboard,
                 ruta: '/admin/dashboard',
+                permiso: 'dashboard',
                 habilitado: true
             }
         ]
@@ -61,30 +66,35 @@ const grupos = [
                 nombre: 'Productos',
                 icono: Package,
                 ruta: '/admin/productos',
+                permiso: 'productos',
                 habilitado: false
             },
             {
                 nombre: 'Categorías',
                 icono: Layers,
                 ruta: '/admin/categorias',
+                permiso: 'categorias',
                 habilitado: false
             },
             {
                 nombre: 'Inventario',
                 icono: Warehouse,
                 ruta: '/admin/inventario',
+                permiso: 'inventario',
                 habilitado: false
             },
             {
                 nombre: 'Pedidos',
                 icono: ShoppingCart,
                 ruta: '/admin/pedidos',
+                permiso: 'pedidos',
                 habilitado: false
             },
             {
                 nombre: 'Pagos',
                 icono: CreditCard,
                 ruta: '/admin/pagos',
+                permiso: 'pagos',
                 habilitado: false
             }
         ]
@@ -96,12 +106,14 @@ const grupos = [
                 nombre: 'Clientes',
                 icono: Users,
                 ruta: '/admin/clientes',
+                permiso: 'clientes',
                 habilitado: false
             },
             {
                 nombre: 'Empleados',
                 icono: Contact,
                 ruta: '/admin/empleados',
+                permiso: 'empleados',
                 habilitado: false
             }
         ]
@@ -113,18 +125,21 @@ const grupos = [
                 nombre: 'Veterinaria',
                 icono: Stethoscope,
                 ruta: '/admin/veterinaria',
+                permiso: 'veterinaria',
                 habilitado: false
             },
             {
                 nombre: 'Mascotas',
                 icono: PawPrint,
                 ruta: '/admin/mascotas',
+                permiso: 'mascotas',
                 habilitado: false
             },
             {
                 nombre: 'Adopciones',
                 icono: HeartHandshake,
                 ruta: '/admin/adopciones',
+                permiso: 'adopciones',
                 habilitado: false
             }
         ]
@@ -136,17 +151,38 @@ const grupos = [
                 nombre: 'Reportes',
                 icono: ChartNoAxesCombined,
                 ruta: '/admin/reportes',
+                permiso: 'reportes',
                 habilitado: false
             },
             {
                 nombre: 'Configuración',
                 icono: Settings,
                 ruta: '/admin/configuracion',
+                permiso: 'configuracion',
                 habilitado: false
             }
         ]
     }
 ]
+
+// Filtrar opciones según los permisos
+const gruposVisibles = computed(() => {
+
+    return grupos
+        .map(grupo => ({
+
+            ...grupo,
+
+            opciones: grupo.opciones.filter(
+                opcion => adminAuth.tienePermiso(
+                    opcion.permiso
+                )
+            )
+
+        }))
+        .filter(grupo => grupo.opciones.length > 0)
+
+})
 
 // Determinar si el menú está contraído
 const menuContraido = computed(() => {
@@ -155,8 +191,10 @@ const menuContraido = computed(() => {
 
 // Determinar opción seleccionada
 function esRutaActiva(ruta) {
+
     return route.path === ruta ||
         route.path.startsWith(`${ruta}/`)
+
 }
 
 // Cerrar menú móvil
@@ -192,10 +230,12 @@ function cerrarSesion() {
             >
 
                 <div class="marca-icono">
+
                     <PawPrint
                         :size="29"
                         :stroke-width="2"
                     />
+
                 </div>
 
                 <div
@@ -217,7 +257,9 @@ function cerrarSesion() {
                 aria-label="Cerrar menú administrativo"
                 @click="cerrarMenu"
             >
+
                 <X :size="23" />
+
             </button>
 
         </div>
@@ -230,7 +272,7 @@ function cerrarSesion() {
         >
 
             <div
-                v-for="grupo in grupos"
+                v-for="grupo in gruposVisibles"
                 :key="grupo.titulo"
                 class="grupo-menu"
             >
@@ -239,7 +281,9 @@ function cerrarSesion() {
                     v-if="!menuContraido"
                     class="titulo-grupo"
                 >
+
                     {{ grupo.titulo }}
+
                 </span>
 
                 <div class="lista-opciones">
@@ -272,7 +316,9 @@ function cerrarSesion() {
                             <template v-if="!menuContraido">
 
                                 <span class="nombre-opcion">
+
                                     {{ opcion.nombre }}
+
                                 </span>
 
                                 <ChevronRight
@@ -306,7 +352,9 @@ function cerrarSesion() {
                                 v-if="!menuContraido"
                                 class="nombre-opcion"
                             >
+
                                 {{ opcion.nombre }}
+
                             </span>
 
                         </button>
@@ -359,8 +407,13 @@ function cerrarSesion() {
                 v-if="!menuContraido"
                 class="version-sistema"
             >
+
                 PetZone · Administración
-                <span>Versión de desarrollo</span>
+
+                <span>
+                    Versión de desarrollo
+                </span>
+
             </div>
 
         </div>

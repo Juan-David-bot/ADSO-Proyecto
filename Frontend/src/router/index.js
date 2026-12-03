@@ -5,8 +5,9 @@ import { createRouter, createWebHistory } from 'vue-router'
 import MainLayout from '../layouts/MainLayout.vue'
 import AuthLayout from '../layouts/AuthLayout.vue'
 import AdminLayout from '../layouts/AdminLayout.vue'
+import AdminAuthLayout from '../layouts/AdminAuthLayout.vue'
 
-// Vistas principales
+// Vistas del cliente
 import HomeView from '../views/HomeView.vue'
 import ProductsView from '../views/products/ProductsView.vue'
 import ProductDetailView from '../views/products/ProductDetailView.vue'
@@ -29,9 +30,11 @@ import LoginView from '../views/auth/LoginView.vue'
 
 // Administración
 import AdminDashboardView from '../views/admin/AdminDashboardView.vue'
+import AdminLoginView from '../views/admin/AdminLoginView.vue'
 
-// Store
+// Stores
 import { useAuthStore } from '../stores/auth'
+import { useAdminAuthStore } from '../stores/adminAuth'
 
 const router = createRouter({
 
@@ -58,37 +61,31 @@ const router = createRouter({
             component: MainLayout,
 
             children: [
-
                 {
                     path: '',
                     name: 'inicio',
                     component: HomeView
                 },
-
                 {
                     path: 'productos',
                     name: 'productos',
                     component: ProductsView
                 },
-
                 {
                     path: 'productos/:id',
                     name: 'detalle-producto',
                     component: ProductDetailView
                 },
-
                 {
                     path: 'carrito',
                     name: 'carrito',
                     component: CartView
                 },
-
                 {
                     path: 'favoritos',
                     name: 'favoritos',
                     component: FavoritesView
                 },
-
                 {
                     path: 'perfil',
                     name: 'perfil',
@@ -97,13 +94,11 @@ const router = createRouter({
                         requiereAuth: true
                     }
                 },
-
                 {
                     path: 'veterinaria',
                     name: 'veterinaria',
                     component: VeterinaryView
                 },
-
                 {
                     path: 'veterinaria/agendar',
                     name: 'agendar-cita',
@@ -112,19 +107,16 @@ const router = createRouter({
                         requiereAuth: true
                     }
                 },
-
                 {
                     path: 'adopciones',
                     name: 'adopciones',
                     component: AdoptionView
                 },
-
                 {
                     path: 'adopciones/:id',
                     name: 'detalle-adopcion',
                     component: AdoptionDetailView
                 },
-
                 {
                     path: 'adopciones/:id/solicitar',
                     name: 'solicitar-adopcion',
@@ -133,9 +125,7 @@ const router = createRouter({
                         requiereAuth: true
                     }
                 }
-
             ]
-
         },
 
         // ==================================
@@ -147,7 +137,6 @@ const router = createRouter({
             component: AuthLayout,
 
             children: [
-
                 {
                     path: 'registro',
                     name: 'registro',
@@ -156,7 +145,6 @@ const router = createRouter({
                         soloInvitados: true
                     }
                 },
-
                 {
                     path: 'login',
                     name: 'login',
@@ -165,9 +153,28 @@ const router = createRouter({
                         soloInvitados: true
                     }
                 }
-
             ]
+        },
 
+        // ==================================
+        // AUTENTICACIÓN ADMINISTRATIVA
+        // ==================================
+
+        {
+            path: '/admin/login',
+            component: AdminAuthLayout,
+
+            children: [
+                {
+                    path: '',
+                    name: 'admin-login',
+                    component: AdminLoginView,
+                    meta: {
+                        soloInvitadosAdmin: true,
+                        titulo: 'Iniciar sesión'
+                    }
+                }
+            ]
         },
 
         // ==================================
@@ -178,49 +185,92 @@ const router = createRouter({
             path: '/admin',
             component: AdminLayout,
 
-            children: [
+            meta: {
+                requiereAdminAuth: true,
+                administrativo: true
+            },
 
+            children: [
                 {
                     path: '',
                     redirect: {
                         name: 'admin-dashboard'
                     }
                 },
-
                 {
                     path: 'dashboard',
                     name: 'admin-dashboard',
                     component: AdminDashboardView,
-
                     meta: {
                         titulo: 'Dashboard',
-                        administrativo: true
+                        permiso: 'dashboard'
                     }
                 }
-
             ]
-
         }
 
     ]
 
 })
 
-// Protección de rutas
+// ==================================
+// PROTECCIÓN DE RUTAS
+// ==================================
+
 router.beforeEach((to) => {
 
     const auth = useAuthStore()
+    const adminAuth = useAdminAuthStore()
 
-    // Rutas del cliente que requieren autenticación
-    if (to.meta.requiereAuth && !auth.autenticado) {
+    // Proteger rutas administrativas
+    if (to.meta.requiereAdminAuth) {
+
+        if (!adminAuth.autenticado) {
+
+            return {
+                name: 'admin-login'
+            }
+
+        }
+
+        // Verificar permiso del empleado
+        if (
+            to.meta.permiso &&
+            !adminAuth.tienePermiso(to.meta.permiso)
+        ) {
+
+            return {
+                name: 'admin-dashboard'
+            }
+
+        }
+
+    }
+
+    // Evitar acceder al Login administrativo
+    // cuando ya existe una sesión activa
+    if (
+        to.meta.soloInvitadosAdmin &&
+        adminAuth.autenticado
+    ) {
+
+        return {
+            name: 'admin-dashboard'
+        }
+
+    }
+
+    // Proteger rutas del cliente
+    if (
+        to.meta.requiereAuth &&
+        !auth.autenticado
+    ) {
 
         // Veterinaria
         if (to.name === 'agendar-cita') {
 
             return {
-
                 name: 'login',
-
                 query: {
                     cita: '1',
 
@@ -228,7 +278,6 @@ router.beforeEach((to) => {
                         ? { servicio: to.query.servicio }
                         : {})
                 }
-
             }
 
         }
@@ -237,36 +286,33 @@ router.beforeEach((to) => {
         if (to.name === 'solicitar-adopcion') {
 
             return {
-
                 name: 'login',
-
                 query: {
                     adopcion: '1',
                     mascota: String(to.params.id)
                 }
-
             }
 
         }
 
-        // Otras rutas protegidas
         return {
             name: 'login'
         }
 
     }
 
-    // Evitar acceder al Login con sesión activa
-    if (to.meta.soloInvitados && auth.autenticado) {
+    // Evitar acceder al Login del cliente
+    // cuando existe una sesión activa
+    if (
+        to.meta.soloInvitados &&
+        auth.autenticado
+    ) {
 
         return {
             name: 'perfil'
         }
 
     }
-
-    // La autenticación administrativa será
-    // incorporada en el siguiente módulo.
 
     return true
 

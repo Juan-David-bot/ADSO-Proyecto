@@ -24,28 +24,42 @@ import {
 import AdminSidebar from '../components/admin/common/AdminSidebar.vue'
 import AdminHeader from '../components/admin/common/AdminHeader.vue'
 
+// Store administrativo
+import { useAdminAuthStore } from '../stores/adminAuth'
+
 // Estilos administrativos
 import '../assets/css/admin.css'
 
 const route = useRoute()
 const router = useRouter()
+const adminAuth = useAdminAuthStore()
 
 // Estados del menú
 const colapsado = ref(false)
 const abiertoMovil = ref(false)
 const esMovil = ref(false)
 
-// Confirmación de salida
+// Confirmación de cierre de sesión
 const mostrarConfirmacion = ref(false)
 
-// Usuario administrativo de demostración
-const usuarioAdmin = {
-    id: 1,
-    nombre: 'Administrador',
-    apellido: 'PetZone',
-    correo: 'admin@petzone.example',
-    rol: 'Administrador demo'
-}
+// Usuario autenticado
+const usuarioAdmin = computed(() => {
+
+    if (!adminAuth.usuario) {
+        return {
+            nombre: '',
+            apellido: '',
+            correo: '',
+            rol: ''
+        }
+    }
+
+    return {
+        ...adminAuth.usuario,
+        rol: adminAuth.nombreRol
+    }
+
+})
 
 // Título de la página actual
 const tituloActual = computed(() => {
@@ -54,9 +68,11 @@ const tituloActual = computed(() => {
 
 // Estado del menú
 const menuExpandido = computed(() => {
+
     return esMovil.value
         ? abiertoMovil.value
         : !colapsado.value
+
 })
 
 // Comprobar tamaño de pantalla
@@ -86,26 +102,30 @@ function cerrarMenu() {
     abiertoMovil.value = false
 }
 
-// Solicitar salida del panel
+// Solicitar cierre de sesión
 function solicitarCerrarSesion() {
+
     cerrarMenu()
+
     mostrarConfirmacion.value = true
+
 }
 
-// Cancelar salida
+// Cancelar cierre de sesión
 function cancelarCerrarSesion() {
     mostrarConfirmacion.value = false
 }
 
-// Salir del panel administrativo
+// Confirmar cierre de sesión
 async function confirmarCerrarSesion() {
 
     mostrarConfirmacion.value = false
 
-    // Posteriormente se cerrará la sesión
-    // administrativa mediante Pinia y Spring Boot.
+    adminAuth.cerrarSesion()
 
-    await router.replace('/')
+    await router.replace({
+        name: 'admin-login'
+    })
 
 }
 
@@ -236,7 +256,7 @@ onUnmounted(() => {
 
         </div>
 
-        <!-- Confirmación de salida -->
+        <!-- Confirmación de cierre de sesión -->
 
         <Transition name="modal">
 
@@ -269,12 +289,13 @@ onUnmounted(() => {
                     </div>
 
                     <h2 id="titulo-salida">
-                        ¿Salir del panel administrativo?
+                        ¿Cerrar sesión?
                     </h2>
 
                     <p>
-                        Regresarás a la página principal
-                        de PetZone.
+                        Tu sesión administrativa finalizará.
+                        Para ingresar nuevamente deberás
+                        introducir tus credenciales.
                     </p>
 
                     <div class="aviso-demo">
@@ -282,8 +303,8 @@ onUnmounted(() => {
                         <Info :size="19" />
 
                         <span>
-                            La autenticación administrativa
-                            se implementará en el siguiente módulo.
+                            El cierre de sesión administrativa
+                            no afectará tu sesión como cliente.
                         </span>
 
                     </div>
@@ -303,7 +324,7 @@ onUnmounted(() => {
                             class="admin-btn admin-btn-peligro"
                             @click="confirmarCerrarSesion"
                         >
-                            Salir del panel
+                            Cerrar sesión
                         </button>
 
                     </div>
