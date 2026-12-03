@@ -1,6 +1,6 @@
 
 <script setup>
-import { reactive, ref } from 'vue'
+import { reactive, ref, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 
 import {
@@ -16,7 +16,6 @@ import {
 
 import { useAuthStore } from '../../stores/auth'
 
-// Router y autenticación
 const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
@@ -27,17 +26,30 @@ const credenciales = reactive({
     contrasena: ''
 })
 
-// Estados del formulario
+// Estados
 const mostrarContrasena = ref(false)
 const procesando = ref(false)
 const errores = ref({})
 const mensaje = ref('')
 
+// Mensaje según el origen del usuario
+const avisoAcceso = computed(() => {
+
+    if (route.query.adopcion === '1') {
+        return 'Inicia sesión para continuar con la solicitud de adopción.'
+    }
+
+    if (route.query.cita === '1') {
+        return 'Inicia sesión para continuar con el agendamiento de tu cita veterinaria.'
+    }
+
+    return ''
+
+})
+
 // Mostrar u ocultar contraseña
 function alternarContrasena() {
-
     mostrarContrasena.value = !mostrarContrasena.value
-
 }
 
 // Validar formulario
@@ -45,7 +57,6 @@ function validarFormulario() {
 
     errores.value = {}
 
-    // Validar correo electrónico
     if (!credenciales.correo.trim()) {
 
         errores.value.correo =
@@ -62,7 +73,6 @@ function validarFormulario() {
 
     }
 
-    // Validar contraseña
     if (!credenciales.contrasena.trim()) {
 
         errores.value.contrasena =
@@ -104,13 +114,38 @@ async function iniciarSesion() {
 
         }
 
-        // Limpiar información sensible
+        // Limpiar contraseña
         credenciales.contrasena = ''
         mostrarContrasena.value = false
 
-        // Si el usuario viene desde Veterinaria,
-        // regresar al formulario de agendamiento
-        if (route.query.cita === '1') {
+        // Redirección desde Adopciones
+        if (route.query.adopcion === '1') {
+
+            const idMascota = route.query.mascota
+
+            if (
+                typeof idMascota === 'string' &&
+                /^[1-9]\d*$/.test(idMascota)
+            ) {
+
+                await router.replace({
+
+                    name: 'solicitar-adopcion',
+
+                    params: {
+                        id: idMascota
+                    }
+
+                })
+
+            } else {
+
+                await router.replace('/adopciones')
+
+            }
+
+        // Redirección desde Veterinaria
+        } else if (route.query.cita === '1') {
 
             await router.replace({
 
@@ -124,9 +159,9 @@ async function iniciarSesion() {
 
             })
 
+        // Inicio de sesión normal
         } else {
 
-            // Inicio de sesión normal
             await router.replace('/perfil')
 
         }
@@ -166,21 +201,16 @@ function recuperarContrasena() {
         @submit.prevent="iniciarSesion"
     >
 
-        <!-- Aviso de agendamiento -->
+        <!-- Aviso según el origen -->
 
         <div
-            v-if="route.query.cita === '1'"
+            v-if="avisoAcceso"
             class="aviso-cita"
         >
 
             <Info :size="21" />
 
-            <p>
-
-                Inicia sesión para continuar con el
-                agendamiento de tu cita veterinaria.
-
-            </p>
+            <p>{{ avisoAcceso }}</p>
 
         </div>
 
@@ -189,9 +219,7 @@ function recuperarContrasena() {
         <div class="campo">
 
             <label for="correo">
-
                 Correo electrónico
-
             </label>
 
             <div
@@ -235,9 +263,7 @@ function recuperarContrasena() {
         <div class="campo">
 
             <label for="contrasena">
-
                 Contraseña
-
             </label>
 
             <div
@@ -329,7 +355,7 @@ function recuperarContrasena() {
 
         </div>
 
-        <!-- Mensajes informativos -->
+        <!-- Mensajes -->
 
         <div
             v-if="mensaje"
@@ -372,11 +398,9 @@ function recuperarContrasena() {
             <Info :size="17" />
 
             <p>
-
                 Inicio de sesión de demostración.
                 La autenticación real se habilitará
                 cuando conectemos PetZone con el servidor.
-
             </p>
 
         </div>
@@ -387,10 +411,6 @@ function recuperarContrasena() {
 
 <style scoped>
 
-/* ========================================
-   FORMULARIO DE INICIO DE SESIÓN
-======================================== */
-
 .login-form {
     display: flex;
     flex-direction: column;
@@ -398,9 +418,7 @@ function recuperarContrasena() {
     width: 100%;
 }
 
-/* ========================================
-   CAMPOS DEL FORMULARIO
-======================================== */
+/* Campos */
 
 .campo {
     display: flex;
@@ -454,9 +472,7 @@ function recuperarContrasena() {
     pointer-events: none;
 }
 
-/* ========================================
-   MOSTRAR Y OCULTAR CONTRASEÑA
-======================================== */
+/* Mostrar contraseña */
 
 .btn-ver-contrasena {
     position: absolute;
@@ -482,9 +498,7 @@ function recuperarContrasena() {
     border-radius: 4px;
 }
 
-/* ========================================
-   OPCIONES ADICIONALES
-======================================== */
+/* Opciones adicionales */
 
 .opciones-login {
     display: flex;
@@ -529,9 +543,7 @@ function recuperarContrasena() {
     color: #D97732;
 }
 
-/* ========================================
-   VALIDACIONES
-======================================== */
+/* Validaciones */
 
 .input-contenedor.invalido {
     border-color: #DC2626;
@@ -555,9 +567,7 @@ function recuperarContrasena() {
     flex-shrink: 0;
 }
 
-/* ========================================
-   MENSAJES INFORMATIVOS
-======================================== */
+/* Mensajes */
 
 .mensaje-informativo,
 .aviso-cita {
@@ -582,9 +592,7 @@ function recuperarContrasena() {
     line-height: 1.8;
 }
 
-/* ========================================
-   BOTÓN DE INICIO DE SESIÓN
-======================================== */
+/* Botón de inicio de sesión */
 
 .btn-login {
     display: flex;
@@ -625,9 +633,7 @@ function recuperarContrasena() {
     flex-shrink: 0;
 }
 
-/* ========================================
-   AVISO DE DEMOSTRACIÓN
-======================================== */
+/* Aviso de demostración */
 
 .aviso-demo {
     display: flex;
@@ -646,9 +652,7 @@ function recuperarContrasena() {
     line-height: 1.7;
 }
 
-/* ========================================
-   DISEÑO RESPONSIVE
-======================================== */
+/* Responsive */
 
 @media (max-width: 480px) {
 

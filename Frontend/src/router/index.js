@@ -13,15 +13,20 @@ import CartView from '../views/cart/CartView.vue'
 import FavoritesView from '../views/favorites/FavoritesView.vue'
 import ProfileView from '../views/profile/ProfileView.vue'
 
-// Vistas de veterinaria
+// Veterinaria
 import VeterinaryView from '../views/veterinary/VeterinaryView.vue'
 import AppointmentView from '../views/veterinary/AppointmentView.vue'
 
-// Vistas de autenticación
+// Adopciones
+import AdoptionView from '../views/adoption/AdoptionView.vue'
+import AdoptionDetailView from '../views/adoption/AdoptionDetailView.vue'
+import AdoptionRequestView from '../views/adoption/AdoptionRequestView.vue'
+
+// Autenticación
 import RegisterView from '../views/auth/RegisterView.vue'
 import LoginView from '../views/auth/LoginView.vue'
 
-// Store de autenticación
+// Store
 import { useAuthStore } from '../stores/auth'
 
 const router = createRouter({
@@ -98,6 +103,27 @@ const router = createRouter({
                     meta: {
                         requiereAuth: true
                     }
+                },
+
+                {
+                    path: 'adopciones',
+                    name: 'adopciones',
+                    component: AdoptionView
+                },
+
+                {
+                    path: 'adopciones/:id',
+                    name: 'detalle-adopcion',
+                    component: AdoptionDetailView
+                },
+
+                {
+                    path: 'adopciones/:id/solicitar',
+                    name: 'solicitar-adopcion',
+                    component: AdoptionRequestView,
+                    meta: {
+                        requiereAuth: true
+                    }
                 }
 
             ]
@@ -141,13 +167,14 @@ router.beforeEach((to) => {
 
     const auth = useAuthStore()
 
-    // Rutas que requieren sesión
+    // Rutas que requieren autenticación
     if (to.meta.requiereAuth && !auth.autenticado) {
 
-        // Conservar el servicio elegido al iniciar sesión
+        // Veterinaria
         if (to.name === 'agendar-cita') {
 
             return {
+
                 name: 'login',
 
                 query: {
@@ -157,17 +184,35 @@ router.beforeEach((to) => {
                         ? { servicio: to.query.servicio }
                         : {})
                 }
+
             }
 
         }
 
+        // Adopciones
+        if (to.name === 'solicitar-adopcion') {
+
+            return {
+
+                name: 'login',
+
+                query: {
+                    adopcion: '1',
+                    mascota: String(to.params.id)
+                }
+
+            }
+
+        }
+
+        // Otras rutas protegidas
         return {
             name: 'login'
         }
 
     }
 
-    // Evitar entrar al login con sesión activa
+    // Evitar acceder al Login con sesión activa
     if (to.meta.soloInvitados && auth.autenticado) {
 
         return {

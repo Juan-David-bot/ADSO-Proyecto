@@ -4,13 +4,15 @@ import {
     Dog,
     Cat,
     ShoppingBag,
-    Stethoscope
+    Stethoscope,
+    HeartHandshake
 } from 'lucide-vue-next'
 
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
 
+// Categorías principales de PetZone
 const categorias = [
     {
         nombre: 'Perros',
@@ -38,6 +40,12 @@ const categorias = [
         descripcion: 'Servicios y cuidado profesional para tu mascota.',
         icono: Stethoscope,
         ruta: '/veterinaria'
+    },
+    {
+        nombre: 'Adopciones',
+        descripcion: 'Encuentra a tu nuevo compañero y dale una segunda oportunidad.',
+        icono: HeartHandshake,
+        ruta: '/adopciones'
     }
 ]
 
@@ -156,17 +164,26 @@ function irCategoria(categoria) {
     line-height: 1.8;
 }
 
+/* Distribución de las cinco categorías */
+
 .grid-categorias {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 22px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 18px;
 }
 
+/* Tarjetas */
+
 .card-categoria {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
     background-color: var(--color-blanco);
     border: 1px solid var(--color-borde);
     border-radius: 18px;
-    padding: 28px 22px;
+    padding: 28px 20px;
     box-shadow: var(--sombra);
     transition: var(--transicion);
 }
@@ -174,6 +191,8 @@ function irCategoria(categoria) {
 .card-categoria:hover {
     transform: translateY(-6px);
 }
+
+/* Iconos */
 
 .icono-categoria {
     width: 68px;
@@ -187,20 +206,26 @@ function irCategoria(categoria) {
     color: var(--color-primario);
 }
 
+/* Información */
+
 .card-categoria h3 {
-    font-size: 22px;
+    font-size: 20px;
     color: var(--color-primario);
     margin-bottom: 10px;
+    overflow-wrap: anywhere;
 }
 
 .card-categoria p {
     color: var(--color-texto-secundario);
-    font-size: 15px;
+    font-size: 14px;
     line-height: 1.7;
     margin-bottom: 18px;
 }
 
+/* Botones */
+
 .btn-categoria {
+    margin-top: auto;
     padding: 12px 18px;
     border: none;
     border-radius: 10px;
@@ -216,15 +241,53 @@ function irCategoria(categoria) {
     background-color: #e77d38;
 }
 
-/* Diseño responsive */
+.btn-categoria:focus-visible {
+    outline: 2px solid var(--color-primario);
+    outline-offset: 3px;
+}
 
-@media (max-width: 1024px) {
+/* Diseño responsive para pantallas medianas */
+
+@media (max-width: 1150px) {
 
     .grid-categorias {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .card-categoria {
+        grid-column: span 2;
+    }
+
+    .card-categoria:nth-child(4) {
+        grid-column: 2 / 4;
+    }
+
+    .card-categoria:nth-child(5) {
+        grid-column: 4 / 6;
     }
 
 }
+
+/* Diseño responsive para tablets */
+
+@media (max-width: 800px) {
+
+    .grid-categorias {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .card-categoria,
+    .card-categoria:nth-child(4) {
+        grid-column: auto;
+    }
+
+    .card-categoria:nth-child(5) {
+        grid-column: 1 / -1;
+    }
+
+}
+
+/* Diseño responsive para celulares */
 
 @media (max-width: 600px) {
 
@@ -232,8 +295,24 @@ function irCategoria(categoria) {
         grid-template-columns: 1fr;
     }
 
-    .card-categoria {
+    .card-categoria,
+    .card-categoria:nth-child(4),
+    .card-categoria:nth-child(5) {
+        grid-column: auto;
         padding: 24px 18px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .card-categoria,
+    .btn-categoria {
+        transition: none;
+    }
+
+    .card-categoria:hover {
+        transform: none;
     }
 
 }

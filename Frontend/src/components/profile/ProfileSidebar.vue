@@ -9,6 +9,7 @@ import {
     PawPrint,
     CalendarDays,
     ClipboardList,
+    HeartHandshake,
     ShieldCheck,
     LogOut,
     ChevronRight
@@ -16,10 +17,8 @@ import {
 
 import { useAuthStore } from '../../stores/auth'
 
-// Conectar con Pinia
 const auth = useAuthStore()
 
-// Recibir la sección seleccionada
 defineProps({
     seccionActiva: {
         type: String,
@@ -27,13 +26,12 @@ defineProps({
     }
 })
 
-// Eventos enviados al componente padre
 const emit = defineEmits([
     'cambiar-seccion',
     'cerrar-sesion'
 ])
 
-// Opciones del menú
+// Opciones del perfil
 const opciones = [
     {
         id: 'datos',
@@ -66,35 +64,37 @@ const opciones = [
         icono: ClipboardList
     },
     {
+        id: 'adopciones',
+        nombre: 'Mis solicitudes de adopción',
+        icono: HeartHandshake
+    },
+    {
         id: 'seguridad',
         nombre: 'Seguridad',
         icono: ShieldCheck
     }
 ]
 
-// Obtener las iniciales del usuario
+// Iniciales del usuario
 const iniciales = computed(() => {
 
     if (!auth.usuario) {
         return 'PZ'
     }
 
-    const nombre =
-        auth.usuario.nombre?.charAt(0) || ''
-
-    const apellido =
-        auth.usuario.apellido?.charAt(0) || ''
+    const nombre = auth.usuario.nombre?.charAt(0) || ''
+    const apellido = auth.usuario.apellido?.charAt(0) || ''
 
     return (nombre + apellido).toUpperCase() || 'PZ'
 
 })
 
-// Cambiar de sección
+// Cambiar sección
 function cambiarSeccion(id) {
     emit('cambiar-seccion', id)
 }
 
-// Solicitar el cierre de sesión
+// Cerrar sesión
 function cerrarSesion() {
     emit('cerrar-sesion')
 }
@@ -104,12 +104,14 @@ function cerrarSesion() {
 
     <aside class="perfil-sidebar">
 
-        <!-- Información del cliente -->
+        <!-- Información del usuario -->
 
         <div class="usuario-informacion">
 
             <div class="avatar">
+
                 {{ iniciales }}
+
             </div>
 
             <h2>
@@ -130,7 +132,7 @@ function cerrarSesion() {
 
         </div>
 
-        <!-- Menú lateral -->
+        <!-- Menú del perfil -->
 
         <nav
             class="menu-perfil"
@@ -145,9 +147,11 @@ function cerrarSesion() {
                 :class="{
                     activa: seccionActiva === opcion.id
                 }"
-                :aria-current="seccionActiva === opcion.id
-                    ? 'page'
-                    : undefined"
+                :aria-current="
+                    seccionActiva === opcion.id
+                        ? 'page'
+                        : undefined
+                "
                 @click="cambiarSeccion(opcion.id)"
             >
 
@@ -191,8 +195,6 @@ function cerrarSesion() {
 
 <style scoped>
 
-/* Contenedor principal */
-
 .perfil-sidebar {
     background-color: var(--color-blanco);
     border: 1px solid var(--color-borde);
@@ -203,12 +205,9 @@ function cerrarSesion() {
 /* Información del usuario */
 
 .usuario-informacion {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
     padding: 30px 20px;
-    text-align: center;
     border-bottom: 1px solid var(--color-borde);
+    text-align: center;
 }
 
 .avatar {
@@ -217,7 +216,7 @@ function cerrarSesion() {
     justify-content: center;
     width: 85px;
     height: 85px;
-    margin-bottom: 15px;
+    margin: 0 auto 18px;
     background: linear-gradient(
         135deg,
         #173B63,
@@ -227,20 +226,19 @@ function cerrarSesion() {
     border-radius: 50%;
     font-size: 30px;
     font-weight: 700;
-    letter-spacing: 1px;
 }
 
 .usuario-informacion h2 {
+    margin-bottom: 8px;
     color: var(--color-primario);
     font-size: 19px;
-    margin-bottom: 7px;
     overflow-wrap: anywhere;
 }
 
 .correo {
+    margin-bottom: 15px;
     color: var(--color-texto-secundario);
     font-size: 12px;
-    max-width: 100%;
     overflow-wrap: anywhere;
 }
 
@@ -248,7 +246,6 @@ function cerrarSesion() {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    margin-top: 15px;
     padding: 7px 12px;
     background-color: #E8EFF7;
     color: var(--color-primario);
@@ -257,7 +254,7 @@ function cerrarSesion() {
     font-weight: 600;
 }
 
-/* Menú lateral */
+/* Menú del perfil */
 
 .menu-perfil {
     display: flex;
@@ -276,23 +273,20 @@ function cerrarSesion() {
     color: var(--color-texto-secundario);
     border: none;
     border-radius: 9px;
-    text-align: left;
+    font-family: inherit;
     font-size: 13px;
-    font-weight: 500;
+    text-align: left;
     cursor: pointer;
     transition: var(--transicion);
 }
 
-.opcion-menu svg {
+.opcion-menu > svg {
     flex-shrink: 0;
 }
 
 .opcion-menu span {
     flex: 1;
-}
-
-.opcion-menu .flecha {
-    opacity: 0.5;
+    line-height: 1.5;
 }
 
 .opcion-menu:hover {
@@ -306,8 +300,8 @@ function cerrarSesion() {
     font-weight: 700;
 }
 
-.opcion-menu.activa .flecha {
-    opacity: 1;
+.flecha {
+    margin-left: auto;
 }
 
 /* Cerrar sesión */
@@ -320,14 +314,15 @@ function cerrarSesion() {
 .btn-cerrar-sesion {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
-    gap: 11px;
+    justify-content: center;
+    gap: 10px;
     width: 100%;
-    padding: 14px 12px;
-    background-color: transparent;
+    padding: 14px;
+    background-color: #FFF1F1;
     color: #DC2626;
-    border: none;
+    border: 1px solid #FECACA;
     border-radius: 9px;
+    font-family: inherit;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -343,10 +338,10 @@ function cerrarSesion() {
 .opcion-menu:focus-visible,
 .btn-cerrar-sesion:focus-visible {
     outline: 2px solid var(--color-primario);
-    outline-offset: 2px;
+    outline-offset: 3px;
 }
 
-/* Diseño responsive */
+/* Responsive */
 
 @media (max-width: 800px) {
 
@@ -355,16 +350,25 @@ function cerrarSesion() {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .usuario-informacion {
-        padding: 24px 15px;
-    }
-
 }
 
 @media (max-width: 480px) {
 
     .menu-perfil {
         grid-template-columns: 1fr;
+    }
+
+    .usuario-informacion {
+        padding: 25px 15px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .opcion-menu,
+    .btn-cerrar-sesion {
+        transition: none;
     }
 
 }

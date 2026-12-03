@@ -1,7 +1,26 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+
+import {
+    RouterLink,
+    useRouter,
+    useRoute
+} from 'vue-router'
+
+import {
+    ChevronRight,
+    UserRound,
+    MapPin,
+    Package,
+    PawPrint,
+    CalendarDays,
+    ClipboardList,
+    HeartHandshake,
+    ShieldCheck,
+    LogOut,
+    X
+} from 'lucide-vue-next'
 
 // Componentes del perfil
 import ProfileSidebar from '../../components/profile/ProfileSidebar.vue'
@@ -11,102 +30,120 @@ import ProfileOrders from '../../components/profile/ProfileOrders.vue'
 import ProfilePets from '../../components/profile/ProfilePets.vue'
 import ProfileAppointments from '../../components/profile/ProfileAppointments.vue'
 import ProfileMedicalHistory from '../../components/profile/ProfileMedicalHistory.vue'
+import ProfileAdoptions from '../../components/profile/ProfileAdoptions.vue'
 import ProfileSecurity from '../../components/profile/ProfileSecurity.vue'
 
-// Iconos
-import {
-    ChevronRight,
-    UserRound,
-    MapPin,
-    Package,
-    PawPrint,
-    CalendarDays,
-    ClipboardList,
-    ShieldCheck,
-    LogOut,
-    X
-} from 'lucide-vue-next'
-
-// Store de autenticación
+// Autenticación
 import { useAuthStore } from '../../stores/auth'
 
-// Configuración
-const router = useRouter()
 const auth = useAuthStore()
+const router = useRouter()
+const route = useRoute()
 
-// Sección seleccionada
-const seccionActiva = ref('datos')
-
-// Confirmación de cierre de sesión
+// Estado de confirmación de cierre de sesión
 const mostrarConfirmacion = ref(false)
 
 // Información de las secciones
 const secciones = {
-
     datos: {
         titulo: 'Mis datos personales',
         descripcion: 'Consulta y administra tu información personal.',
         icono: UserRound
     },
-
     direcciones: {
         titulo: 'Mis direcciones',
         descripcion: 'Administra tus direcciones de entrega.',
         icono: MapPin
     },
-
     pedidos: {
         titulo: 'Mis pedidos',
         descripcion: 'Consulta el historial de tus compras.',
         icono: Package
     },
-
     mascotas: {
         titulo: 'Mis mascotas',
         descripcion: 'Administra la información de tus mascotas.',
         icono: PawPrint
     },
-
     citas: {
         titulo: 'Mis citas veterinarias',
         descripcion: 'Consulta tus citas y servicios veterinarios.',
         icono: CalendarDays
     },
-
     historial: {
         titulo: 'Historial veterinario',
         descripcion: 'Consulta los registros clínicos y el seguimiento veterinario de tus mascotas.',
         icono: ClipboardList
     },
-
+    adopciones: {
+        titulo: 'Mis solicitudes de adopción',
+        descripcion: 'Consulta el estado y seguimiento de tus solicitudes de adopción.',
+        icono: HeartHandshake
+    },
     seguridad: {
         titulo: 'Seguridad',
         descripcion: 'Administra la seguridad de tu cuenta.',
         icono: ShieldCheck
     }
-
 }
 
-// Obtener la información de la sección actual
-const seccionActual = computed(() => {
+// Recuperar sección desde la URL
+const seccionActiva = computed(() => {
 
-    return secciones[seccionActiva.value]
+    const seccion = route.query.seccion
+
+    if (
+        typeof seccion === 'string' &&
+        Object.hasOwn(secciones, seccion)
+    ) {
+        return seccion
+    }
+
+    return 'datos'
 
 })
 
-// Cambiar de sección
-function cambiarSeccion(id) {
+// Información de la sección seleccionada
+const seccionActual = computed(() => {
+    return secciones[seccionActiva.value]
+})
 
-    if (Object.hasOwn(secciones, id)) {
+// Cambiar sección del perfil
+async function cambiarSeccion(id) {
 
-        seccionActiva.value = id
-
+    if (!Object.hasOwn(secciones, id)) {
+        return
     }
+
+    const query = {
+        ...route.query
+    }
+
+    if (id === 'datos') {
+        delete query.seccion
+    } else {
+        query.seccion = id
+    }
+
+    await router.replace({
+        name: 'perfil',
+        query
+    })
 
 }
 
-// Cerrar la sesión del usuario
-async function confirmarCierreSesion() {
+// Mostrar confirmación
+function solicitarCerrarSesion() {
+    mostrarConfirmacion.value = true
+}
+
+// Cancelar cierre de sesión
+function cancelarCerrarSesion() {
+    mostrarConfirmacion.value = false
+}
+
+// Cerrar sesión
+async function confirmarCerrarSesion() {
 
     mostrarConfirmacion.value = false
 
@@ -126,44 +163,46 @@ async function confirmarCierreSesion() {
 
         <!-- Ruta de navegación -->
 
-        <div class="breadcrumb">
+        <nav
+            class="breadcrumb"
+            aria-label="Ruta de navegación"
+        >
 
-            <RouterLink to="/">Inicio</RouterLink>
+            <RouterLink to="/">
+                Inicio
+            </RouterLink>
 
             <ChevronRight :size="15" />
 
             <span>Mi cuenta</span>
 
-        </div>
+        </nav>
 
-        <!-- Banner del perfil -->
+        <!-- Banner -->
 
         <div class="perfil-banner">
 
-            <div>
+            <div class="contenido-banner">
 
-                <span class="etiqueta">
-
-                    TU ESPACIO PERSONAL
-
+                <span class="subtitulo-banner">
+                    MI ESPACIO PETZONE
                 </span>
 
                 <h1>Mi cuenta</h1>
 
                 <p>
-
-                    Administra tu información y actividades
-                    en PetZone desde un solo lugar.
-
+                    Administra tu información personal,
+                    pedidos, mascotas y servicios
+                    desde un solo lugar.
                 </p>
 
             </div>
 
-            <div class="banner-icono">
+            <div class="icono-banner">
 
                 <UserRound
                     :size="65"
-                    :stroke-width="1.5"
+                    :stroke-width="1.4"
                 />
 
             </div>
@@ -179,31 +218,33 @@ async function confirmarCierreSesion() {
             <ProfileSidebar
                 :seccion-activa="seccionActiva"
                 @cambiar-seccion="cambiarSeccion"
-                @cerrar-sesion="mostrarConfirmacion = true"
+                @cerrar-sesion="solicitarCerrarSesion"
             />
 
-            <!-- Sección seleccionada -->
+            <!-- Panel principal -->
 
             <main class="panel-perfil">
 
-                <!-- Encabezado dinámico -->
+                <div class="encabezado-panel">
 
-                <div class="encabezado-seccion">
-
-                    <div class="icono-seccion">
+                    <div class="icono-panel">
 
                         <component
                             :is="seccionActual.icono"
-                            :size="25"
+                            :size="27"
                         />
 
                     </div>
 
-                    <div>
+                    <div class="informacion-panel">
 
-                        <h2>{{ seccionActual.titulo }}</h2>
+                        <h2>
+                            {{ seccionActual.titulo }}
+                        </h2>
 
-                        <p>{{ seccionActual.descripcion }}</p>
+                        <p>
+                            {{ seccionActual.descripcion }}
+                        </p>
 
                     </div>
 
@@ -215,25 +256,25 @@ async function confirmarCierreSesion() {
                     v-if="seccionActiva === 'datos'"
                 />
 
-                <!-- Mis direcciones -->
+                <!-- Direcciones -->
 
                 <ProfileAddresses
                     v-else-if="seccionActiva === 'direcciones'"
                 />
 
-                <!-- Mis pedidos -->
+                <!-- Pedidos -->
 
                 <ProfileOrders
                     v-else-if="seccionActiva === 'pedidos'"
                 />
 
-                <!-- Mis mascotas -->
+                <!-- Mascotas -->
 
                 <ProfilePets
                     v-else-if="seccionActiva === 'mascotas'"
                 />
 
-                <!-- Mis citas veterinarias -->
+                <!-- Citas veterinarias -->
 
                 <ProfileAppointments
                     v-else-if="seccionActiva === 'citas'"
@@ -245,40 +286,17 @@ async function confirmarCierreSesion() {
                     v-else-if="seccionActiva === 'historial'"
                 />
 
+                <!-- Solicitudes de adopción -->
+
+                <ProfileAdoptions
+                    v-else-if="seccionActiva === 'adopciones'"
+                />
+
                 <!-- Seguridad -->
 
                 <ProfileSecurity
                     v-else-if="seccionActiva === 'seguridad'"
                 />
-
-                <!-- Secciones pendientes -->
-
-                <div
-                    v-else
-                    class="seccion-pendiente"
-                >
-
-                    <div class="icono-pendiente">
-
-                        <component
-                            :is="seccionActual.icono"
-                            :size="65"
-                            :stroke-width="1.5"
-                        />
-
-                    </div>
-
-                    <h3>{{ seccionActual.titulo }}</h3>
-
-                    <p>{{ seccionActual.descripcion }}</p>
-
-                    <span class="estado-pendiente">
-
-                        Próximamente
-
-                    </span>
-
-                </div>
 
             </main>
 
@@ -293,8 +311,8 @@ async function confirmarCierreSesion() {
                 <div
                     v-if="mostrarConfirmacion"
                     class="modal-fondo"
-                    @click.self="mostrarConfirmacion = false"
-                    @keydown.esc="mostrarConfirmacion = false"
+                    @click.self="cancelarCerrarSesion"
+                    @keydown.esc="cancelarCerrarSesion"
                 >
 
                     <div
@@ -308,16 +326,16 @@ async function confirmarCierreSesion() {
                             type="button"
                             class="btn-cerrar"
                             aria-label="Cerrar ventana"
-                            @click="mostrarConfirmacion = false"
+                            @click="cancelarCerrarSesion"
                         >
 
-                            <X :size="22" />
+                            <X :size="24" />
 
                         </button>
 
-                        <div class="icono-modal">
+                        <div class="icono-confirmacion">
 
-                            <LogOut :size="35" />
+                            <LogOut :size="36" />
 
                         </div>
 
@@ -328,11 +346,8 @@ async function confirmarCierreSesion() {
                         </h2>
 
                         <p>
-
-                            Puedes volver a iniciar sesión
-                            cuando quieras para acceder
-                            a tu cuenta.
-
+                            ¿Estás seguro de que deseas
+                            cerrar tu sesión en PetZone?
                         </p>
 
                         <div class="modal-acciones">
@@ -340,21 +355,17 @@ async function confirmarCierreSesion() {
                             <button
                                 type="button"
                                 class="btn-cancelar"
-                                @click="mostrarConfirmacion = false"
+                                @click="cancelarCerrarSesion"
                             >
-
                                 Cancelar
-
                             </button>
 
                             <button
                                 type="button"
                                 class="btn-confirmar"
-                                @click="confirmarCierreSesion"
+                                @click="confirmarCerrarSesion"
                             >
-
                                 Cerrar sesión
-
                             </button>
 
                         </div>
@@ -373,11 +384,12 @@ async function confirmarCierreSesion() {
 
 <style scoped>
 
-/* Sección principal */
+/* Contenedor principal */
 
 .perfil {
-    padding-top: 25px;
-    padding-bottom: 70px;
+    min-height: 70vh;
+    padding-top: 20px;
+    padding-bottom: 65px;
 }
 
 /* Ruta de navegación */
@@ -386,9 +398,14 @@ async function confirmarCierreSesion() {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 22px;
+    padding: 5px 0 25px;
     color: var(--color-texto-secundario);
     font-size: 13px;
+}
+
+.breadcrumb a {
+    color: var(--color-texto-secundario);
+    text-decoration: none;
 }
 
 .breadcrumb a:hover {
@@ -407,211 +424,118 @@ async function confirmarCierreSesion() {
     align-items: center;
     justify-content: space-between;
     gap: 25px;
-    padding: 40px;
-    margin-bottom: 35px;
+    padding: 35px 40px;
+    margin-bottom: 30px;
     background: linear-gradient(
-        120deg,
-        #E8EFF7,
-        #D7E5F3
+        135deg,
+        #173B63,
+        #285785
     );
-    border-radius: 22px;
+    border-radius: 18px;
 }
 
-.etiqueta {
-    display: block;
-    margin-bottom: 8px;
-    color: #B85B20;
-    font-size: 12px;
+.subtitulo-banner {
+    display: inline-block;
+    margin-bottom: 12px;
+    color: #FFB477;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 1px;
 }
 
-.perfil-banner h1 {
-    color: var(--color-primario);
-    font-size: clamp(30px, 4vw, 45px);
-    margin-bottom: 10px;
+.contenido-banner h1 {
+    margin-bottom: 12px;
+    color: white;
+    font-family: var(--fuente-titulos);
+    font-size: clamp(28px, 4vw, 40px);
 }
 
-.perfil-banner p {
-    color: var(--color-texto-secundario);
-    font-size: 15px;
-    line-height: 1.7;
+.contenido-banner p {
+    max-width: 650px;
+    color: #D7E5F3;
+    font-size: 14px;
+    line-height: 1.8;
 }
 
-.banner-icono {
+.icono-banner {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 115px;
-    height: 115px;
+    width: 110px;
+    height: 110px;
     flex-shrink: 0;
-    background-color: rgba(255, 255, 255, 0.65);
-    color: var(--color-primario);
-    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.1);
+    color: white;
+    border-radius: 20px;
 }
 
-/* Distribución principal */
+/* Distribución del perfil */
 
 .perfil-contenido {
     display: grid;
     grid-template-columns: 280px minmax(0, 1fr);
-    gap: 25px;
     align-items: start;
+    gap: 25px;
 }
 
-/* Panel de información */
+/* Panel principal */
 
 .panel-perfil {
-    min-height: 540px;
+    min-width: 0;
+    min-height: 450px;
     padding: 30px;
-    background-color: var(--color-blanco);
+    background-color: white;
     border: 1px solid var(--color-borde);
     border-radius: 18px;
 }
 
-.encabezado-seccion {
+.encabezado-panel {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding-bottom: 25px;
-    margin-bottom: 30px;
+    gap: 15px;
+    padding-bottom: 23px;
+    margin-bottom: 25px;
     border-bottom: 1px solid var(--color-borde);
 }
 
-.icono-seccion {
+.icono-panel {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 52px;
-    height: 52px;
+    width: 55px;
+    height: 55px;
     flex-shrink: 0;
     background-color: #E8EFF7;
     color: var(--color-primario);
     border-radius: 12px;
 }
 
-.encabezado-seccion h2 {
-    color: var(--color-primario);
-    font-size: 23px;
-    margin-bottom: 6px;
-}
-
-.encabezado-seccion p {
-    color: var(--color-texto-secundario);
-    font-size: 13px;
-    line-height: 1.6;
-}
-
-/* Datos personales */
-
-.grid-datos {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 23px;
-}
-
-.campo {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
+.informacion-panel {
     min-width: 0;
 }
 
-.campo label {
-    color: var(--color-primario);
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.valor {
-    min-height: 48px;
-    padding: 14px;
-    background-color: #F8FAFC;
-    border: 1px solid var(--color-borde);
-    border-radius: 9px;
-    color: var(--color-texto);
-    font-size: 14px;
-    overflow-wrap: anywhere;
-}
-
-/* Aviso informativo */
-
-.aviso {
-    display: flex;
-    align-items: flex-start;
-    gap: 11px;
-    padding: 16px;
-    margin-top: 30px;
-    background-color: #E8EFF7;
-    color: var(--color-primario);
-    border-radius: 10px;
-}
-
-.aviso svg {
-    flex-shrink: 0;
-}
-
-.aviso p {
-    font-size: 12px;
-    line-height: 1.7;
-}
-
-/* Secciones pendientes */
-
-.seccion-pendiente {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 350px;
-    padding: 30px 15px;
-    text-align: center;
-}
-
-.icono-pendiente {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 125px;
-    height: 125px;
-    margin-bottom: 25px;
-    background-color: #F4F7FB;
-    color: var(--color-primario);
-    border-radius: 50%;
-}
-
-.seccion-pendiente h3 {
+.informacion-panel h2 {
+    margin-bottom: 8px;
     color: var(--color-primario);
     font-size: 22px;
-    margin-bottom: 12px;
+    line-height: 1.4;
 }
 
-.seccion-pendiente p {
+.informacion-panel p {
     color: var(--color-texto-secundario);
-    font-size: 14px;
+    font-size: 13px;
     line-height: 1.7;
 }
 
-.estado-pendiente {
-    display: inline-flex;
-    margin-top: 20px;
-    padding: 8px 15px;
-    background-color: #FFF3E8;
-    color: #B85B20;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-/* Ventana de confirmación */
+/* Modal */
 
 .modal-fondo {
     position: fixed;
     inset: 0;
     z-index: 9999;
     display: flex;
-    justify-content: center;
     align-items: center;
+    justify-content: center;
     padding: 20px;
     background-color: rgba(15, 23, 42, 0.55);
     backdrop-filter: blur(3px);
@@ -621,27 +545,24 @@ async function confirmarCierreSesion() {
     position: relative;
     width: 100%;
     max-width: 430px;
-    padding: 35px;
+    padding: 30px;
     background-color: white;
-    border-radius: 20px;
+    border-radius: 18px;
     text-align: center;
-    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.15);
 }
 
 .btn-cerrar {
     position: absolute;
     top: 15px;
     right: 15px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
+    padding: 0;
     background-color: transparent;
     color: #64748B;
+    border: none;
     cursor: pointer;
 }
 
-.icono-modal {
+.icono-confirmacion {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -654,37 +575,39 @@ async function confirmarCierreSesion() {
 }
 
 .modal-contenido h2 {
+    margin-bottom: 15px;
     color: var(--color-primario);
     font-size: 24px;
-    margin-bottom: 12px;
 }
 
 .modal-contenido p {
     color: var(--color-texto-secundario);
     font-size: 14px;
-    line-height: 1.7;
-    margin-bottom: 25px;
+    line-height: 1.8;
 }
 
 .modal-acciones {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+    margin-top: 25px;
 }
 
 .btn-cancelar,
 .btn-confirmar {
-    flex: 1;
-    padding: 13px 10px;
+    padding: 13px;
     border-radius: 9px;
+    font-family: inherit;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
+    transition: var(--transicion);
 }
 
 .btn-cancelar {
-    border: 1px solid var(--color-borde);
     background-color: white;
     color: var(--color-primario);
+    border: 1px solid var(--color-borde);
 }
 
 .btn-cancelar:hover {
@@ -694,14 +617,14 @@ async function confirmarCierreSesion() {
 .btn-confirmar {
     background-color: #DC2626;
     color: white;
-    border: none;
+    border: 1px solid #DC2626;
 }
 
 .btn-confirmar:hover {
     background-color: #B91C1C;
 }
 
-/* Animación */
+/* Animaciones */
 
 .modal-enter-active,
 .modal-leave-active {
@@ -713,7 +636,7 @@ async function confirmarCierreSesion() {
     opacity: 0;
 }
 
-/* Diseño responsive */
+/* Responsive */
 
 @media (max-width: 1000px) {
 
@@ -723,7 +646,7 @@ async function confirmarCierreSesion() {
     }
 
     .panel-perfil {
-        padding: 24px;
+        padding: 23px;
     }
 
 }
@@ -742,28 +665,40 @@ async function confirmarCierreSesion() {
         padding: 25px;
     }
 
-    .banner-icono {
+    .icono-banner {
         display: none;
-    }
-
-    .grid-datos {
-        grid-template-columns: 1fr;
     }
 
     .panel-perfil {
         padding: 20px;
     }
 
-    .encabezado-seccion h2 {
-        font-size: 19px;
+    .informacion-panel h2 {
+        font-size: 18px;
+    }
+
+    .icono-panel {
+        width: 45px;
+        height: 45px;
     }
 
     .modal-contenido {
-        padding: 25px;
+        padding: 23px;
     }
 
     .modal-acciones {
-        flex-direction: column;
+        grid-template-columns: 1fr;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .modal-enter-active,
+    .modal-leave-active,
+    .btn-cancelar,
+    .btn-confirmar {
+        transition: none;
     }
 
 }

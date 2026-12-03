@@ -63,11 +63,6 @@ const opciones = [
 // Función de navegación
 async function navegar(opcion) {
 
-    // Módulo todavía pendiente
-    if (opcion.nombre === 'Adopciones') {
-        return
-    }
-
     const destino = {
         path: opcion.ruta,
         query: opcion.query || {}
@@ -84,6 +79,7 @@ async function navegar(opcion) {
         console.error('Error de navegación:', error)
 
     }
+
 }
 </script>
 
