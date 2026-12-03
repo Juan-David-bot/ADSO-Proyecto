@@ -3,30 +3,75 @@ import {
     ShoppingCart,
     Heart,
     Star,
-    Package
+    Package,
+    CheckCircle,
+    AlertCircle
 } from 'lucide-vue-next'
 
-import { ref } from 'vue'
+import { ref, onUnmounted } from 'vue'
 import { RouterLink } from 'vue-router'
+import { useCarritoStore } from '../../stores/carrito'
 
-// Recibir la información del producto
-defineProps({
+// Recibir información del producto
+const props = defineProps({
     producto: {
         type: Object,
         required: true
     }
 })
 
-// Estado temporal de favoritos
-const favorito = ref(false)
+// Conectar con Pinia
+const carrito = useCarritoStore()
 
-// Formatear precios en pesos colombianos
+// Variables del componente
+const favorito = ref(false)
+const mensaje = ref('')
+const tipoMensaje = ref('')
+const agregado = ref(false)
+
+let temporizador
+
+// Agregar producto al carrito
+function agregarAlCarrito() {
+
+    const resultado = carrito.agregarProducto(
+        props.producto,
+        1
+    )
+
+    mensaje.value = resultado.mensaje
+
+    tipoMensaje.value = resultado.exito
+        ? 'exito'
+        : 'error'
+
+    agregado.value = resultado.exito
+
+    clearTimeout(temporizador)
+
+    temporizador = setTimeout(() => {
+
+        mensaje.value = ''
+        agregado.value = false
+
+    }, 2500)
+
+}
+
+// Limpiar temporizador al salir del componente
+onUnmounted(() => {
+    clearTimeout(temporizador)
+})
+
+// Formatear precios
 const formatearPrecio = (precio) => {
+
     return new Intl.NumberFormat('es-CO', {
         style: 'currency',
         currency: 'COP',
         maximumFractionDigits: 0
     }).format(precio)
+
 }
 </script>
 
@@ -38,8 +83,6 @@ const formatearPrecio = (precio) => {
 
         <div class="producto-imagen">
 
-            <!-- Descuento -->
-
             <span
                 v-if="producto.descuento"
                 class="descuento"
@@ -47,7 +90,7 @@ const formatearPrecio = (precio) => {
                 -{{ producto.descuento }}%
             </span>
 
-            <!-- Botón de favoritos -->
+            <!-- Favoritos -->
 
             <button
                 type="button"
@@ -62,12 +105,14 @@ const formatearPrecio = (precio) => {
 
                 <Heart
                     :size="20"
-                    :fill="favorito ? 'currentColor' : 'none'"
+                    :fill="favorito
+                        ? 'currentColor'
+                        : 'none'"
                 />
 
             </button>
 
-            <!-- Enlace a los detalles del producto -->
+            <!-- Enlace a los detalles -->
 
             <RouterLink
                 :to="{
@@ -97,8 +142,6 @@ const formatearPrecio = (precio) => {
             <span class="categoria">
                 {{ producto.categoria }}
             </span>
-
-            <!-- Nombre con enlace a los detalles -->
 
             <h3>
 
@@ -156,16 +199,58 @@ const formatearPrecio = (precio) => {
 
             <button
                 class="btn-carrito"
+                :class="{ agregado: agregado }"
                 type="button"
-                disabled
-                title="Disponible en el próximo módulo"
+                :disabled="producto.stock <= 0"
+                @click="agregarAlCarrito"
             >
 
-                <ShoppingCart :size="18" />
+                <CheckCircle
+                    v-if="agregado"
+                    :size="18"
+                />
 
-                Agregar al carrito
+                <ShoppingCart
+                    v-else
+                    :size="18"
+                />
+
+                {{
+                    producto.stock <= 0
+                        ? 'Producto agotado'
+                        : agregado
+                            ? '¡Agregado!'
+                            : 'Agregar al carrito'
+                }}
 
             </button>
+
+            <!-- Mensaje de confirmación -->
+
+            <Transition name="mensaje">
+
+                <div
+                    v-if="mensaje"
+                    class="mensaje-carrito"
+                    :class="tipoMensaje"
+                    role="status"
+                >
+
+                    <CheckCircle
+                        v-if="tipoMensaje === 'exito'"
+                        :size="16"
+                    />
+
+                    <AlertCircle
+                        v-else
+                        :size="16"
+                    />
+
+                    <span>{{ mensaje }}</span>
+
+                </div>
+
+            </Transition>
 
         </div>
 
@@ -204,8 +289,6 @@ const formatearPrecio = (precio) => {
     color: #94A3B8;
     padding: 25px;
 }
-
-/* Enlace de la imagen */
 
 .enlace-imagen {
     display: flex;
@@ -291,8 +374,6 @@ const formatearPrecio = (precio) => {
     margin-bottom: 12px;
 }
 
-/* Enlace del nombre */
-
 .enlace-nombre {
     color: var(--color-primario);
     text-decoration: none;
@@ -303,8 +384,6 @@ const formatearPrecio = (precio) => {
 .enlace-nombre:hover {
     color: #C65F20;
 }
-
-/* Navegación con teclado */
 
 .enlace-imagen:focus-visible,
 .enlace-nombre:focus-visible {
@@ -374,9 +453,54 @@ const formatearPrecio = (precio) => {
     background-color: #102D4D;
 }
 
+.btn-carrito.agregado,
+.btn-carrito.agregado:hover {
+    background-color: #26966A;
+}
+
 .btn-carrito:disabled {
     opacity: 0.65;
     cursor: not-allowed;
+}
+
+/* Mensajes del carrito */
+
+.mensaje-carrito {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px;
+    margin-top: 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.mensaje-carrito svg {
+    flex-shrink: 0;
+}
+
+.mensaje-carrito.exito {
+    background-color: #E8F7EF;
+    color: #21865C;
+}
+
+.mensaje-carrito.error {
+    background-color: #FDECEC;
+    color: #C62828;
+}
+
+/* Animación de los mensajes */
+
+.mensaje-enter-active,
+.mensaje-leave-active {
+    transition: all 0.25s ease;
+}
+
+.mensaje-enter-from,
+.mensaje-leave-to {
+    opacity: 0;
+    transform: translateY(-5px);
 }
 
 </style>

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 
 import {
@@ -14,18 +14,28 @@ import {
     ArrowLeft,
     Truck,
     ShieldCheck,
-    Package
+    Package,
+    AlertCircle
 } from 'lucide-vue-next'
 
 import ProductCard from '../../components/products/ProductCard.vue'
 import { productos } from '../../data/productos.js'
+import { useCarritoStore } from '../../stores/carrito'
 
 // Obtener la ruta actual
 const route = useRoute()
 
+// Conectar con Pinia
+const carrito = useCarritoStore()
+
 // Variables del producto
 const cantidad = ref(1)
 const favorito = ref(false)
+const mensaje = ref('')
+const tipoMensaje = ref('')
+const agregado = ref(false)
+
+let temporizador
 
 // Buscar el producto mediante su ID
 const producto = computed(() => {
@@ -36,19 +46,68 @@ const producto = computed(() => {
 
 })
 
+// Consultar las unidades que ya están en el carrito
+const cantidadEnCarrito = computed(() => {
+
+    if (!producto.value) {
+        return 0
+    }
+
+    const item = carrito.items.find(
+        item => item.id === producto.value.id
+    )
+
+    return item ? item.cantidad : 0
+
+})
+
+// Calcular las unidades restantes
+const stockDisponible = computed(() => {
+
+    if (!producto.value) {
+        return 0
+    }
+
+    return Math.max(
+        0,
+        producto.value.stock - cantidadEnCarrito.value
+    )
+
+})
+
 // Reiniciar los controles al cambiar de producto
 watch(
     () => route.params.id,
     () => {
+
+        clearTimeout(temporizador)
+
         cantidad.value = 1
         favorito.value = false
+        mensaje.value = ''
+        agregado.value = false
+
+    }
+)
+
+// Ajustar la cantidad según el stock restante
+watch(
+    stockDisponible,
+    (nuevoStock) => {
+
+        if (nuevoStock === 0) {
+            cantidad.value = 1
+        } else if (cantidad.value > nuevoStock) {
+            cantidad.value = nuevoStock
+        }
+
     }
 )
 
 // Calcular el subtotal
 const subtotal = computed(() => {
 
-    if (!producto.value) {
+    if (!producto.value || stockDisponible.value === 0) {
         return 0
     }
 
@@ -56,19 +115,16 @@ const subtotal = computed(() => {
 
 })
 
-// Aumentar la cantidad
+// Aumentar cantidad
 function aumentarCantidad() {
 
-    if (
-        producto.value &&
-        cantidad.value < producto.value.stock
-    ) {
+    if (cantidad.value < stockDisponible.value) {
         cantidad.value++
     }
 
 }
 
-// Disminuir la cantidad
+// Disminuir cantidad
 function disminuirCantidad() {
 
     if (cantidad.value > 1) {
@@ -77,7 +133,47 @@ function disminuirCantidad() {
 
 }
 
-// Formatear precios en pesos colombianos
+// Agregar producto al carrito
+function agregarAlCarrito() {
+
+    if (!producto.value) {
+        return
+    }
+
+    const resultado = carrito.agregarProducto(
+        producto.value,
+        cantidad.value
+    )
+
+    mensaje.value = resultado.mensaje
+
+    tipoMensaje.value = resultado.exito
+        ? 'exito'
+        : 'error'
+
+    agregado.value = resultado.exito
+
+    if (resultado.exito) {
+        cantidad.value = 1
+    }
+
+    clearTimeout(temporizador)
+
+    temporizador = setTimeout(() => {
+
+        mensaje.value = ''
+        agregado.value = false
+
+    }, 3000)
+
+}
+
+// Limpiar el temporizador al salir
+onUnmounted(() => {
+    clearTimeout(temporizador)
+})
+
+// Formatear precios
 function formatearPrecio(precio) {
 
     return new Intl.NumberFormat('es-CO', {
@@ -118,8 +214,6 @@ const productosRelacionados = computed(() => {
 <template>
 
     <section class="detalle contenedor">
-
-        <!-- Producto encontrado -->
 
         <template v-if="producto">
 
@@ -253,10 +347,36 @@ const productosRelacionados = computed(() => {
 
                     </div>
 
+                    <!-- Unidades en el carrito -->
+
+                    <div
+                        v-if="cantidadEnCarrito > 0"
+                        class="informacion-carrito"
+                    >
+
+                        <ShoppingCart :size="20" />
+
+                        <div>
+
+                            <strong>
+                                {{ cantidadEnCarrito }}
+                                unidades en tu carrito
+                            </strong>
+
+                            <span>
+                                Puedes agregar
+                                {{ stockDisponible }}
+                                unidades adicionales.
+                            </span>
+
+                        </div>
+
+                    </div>
+
                     <!-- Selector de cantidad -->
 
                     <div
-                        v-if="producto.stock > 0"
+                        v-if="stockDisponible > 0"
                         class="cantidad"
                     >
 
@@ -280,7 +400,7 @@ const productosRelacionados = computed(() => {
                             <button
                                 type="button"
                                 aria-label="Aumentar cantidad"
-                                :disabled="cantidad >= producto.stock"
+                                :disabled="cantidad >= stockDisponible"
                                 @click="aumentarCantidad"
                             >
 
@@ -295,14 +415,16 @@ const productosRelacionados = computed(() => {
                     <!-- Subtotal -->
 
                     <div
-                        v-if="producto.stock > 0"
+                        v-if="stockDisponible > 0"
                         class="subtotal"
                     >
 
                         <span>Subtotal</span>
 
                         <strong>
+
                             {{ formatearPrecio(subtotal) }}
+
                         </strong>
 
                     </div>
@@ -314,13 +436,30 @@ const productosRelacionados = computed(() => {
                         <button
                             type="button"
                             class="btn-carrito"
-                            disabled
-                            title="Disponible en el próximo módulo"
+                            :class="{ agregado: agregado }"
+                            :disabled="stockDisponible === 0"
+                            @click="agregarAlCarrito"
                         >
 
-                            <ShoppingCart :size="21" />
+                            <CircleCheck
+                                v-if="agregado"
+                                :size="21"
+                            />
 
-                            Agregar al carrito
+                            <ShoppingCart
+                                v-else
+                                :size="21"
+                            />
+
+                            {{
+                                producto.stock <= 0
+                                    ? 'Producto agotado'
+                                    : stockDisponible === 0
+                                        ? 'Límite de stock alcanzado'
+                                        : agregado
+                                            ? '¡Agregado al carrito!'
+                                            : 'Agregar al carrito'
+                            }}
 
                         </button>
 
@@ -346,6 +485,33 @@ const productosRelacionados = computed(() => {
                         </button>
 
                     </div>
+
+                    <!-- Mensaje de confirmación -->
+
+                    <Transition name="mensaje">
+
+                        <div
+                            v-if="mensaje"
+                            class="mensaje-carrito"
+                            :class="tipoMensaje"
+                            role="status"
+                        >
+
+                            <CircleCheck
+                                v-if="tipoMensaje === 'exito'"
+                                :size="20"
+                            />
+
+                            <AlertCircle
+                                v-else
+                                :size="20"
+                            />
+
+                            <span>{{ mensaje }}</span>
+
+                        </div>
+
+                    </Transition>
 
                     <!-- Beneficios -->
 
@@ -392,19 +558,27 @@ const productosRelacionados = computed(() => {
                     </div>
 
                     <div>
+
                         <strong>Tipo de mascota</strong>
+
                         <span>
+
                             {{ producto.mascota === 'Ambos'
                                 ? 'Perros y gatos'
                                 : producto.mascota }}
+
                         </span>
+
                     </div>
 
                     <div>
+
                         <strong>Disponibilidad</strong>
+
                         <span>
                             {{ producto.stock }} unidades
                         </span>
+
                     </div>
 
                 </div>
@@ -641,6 +815,38 @@ const productosRelacionados = computed(() => {
     color: #DC2626;
 }
 
+/* Información del carrito */
+
+.informacion-carrito {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px;
+    margin-bottom: 22px;
+    background-color: #E8EFF7;
+    color: var(--color-primario);
+    border-radius: 10px;
+}
+
+.informacion-carrito svg {
+    flex-shrink: 0;
+}
+
+.informacion-carrito div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.informacion-carrito strong {
+    font-size: 13px;
+}
+
+.informacion-carrito span {
+    font-size: 12px;
+    color: var(--color-texto-secundario);
+}
+
 /* Cantidad */
 
 .selector-cantidad {
@@ -720,6 +926,7 @@ const productosRelacionados = computed(() => {
     border-radius: 10px;
     font-size: 14px;
     font-weight: 600;
+    cursor: pointer;
     transition: var(--transicion);
 }
 
@@ -727,6 +934,15 @@ const productosRelacionados = computed(() => {
     border: none;
     background-color: var(--color-primario);
     color: white;
+}
+
+.btn-carrito:hover:not(:disabled) {
+    background-color: #102D4D;
+}
+
+.btn-carrito.agregado,
+.btn-carrito.agregado:hover {
+    background-color: #26966A;
 }
 
 .btn-carrito:disabled {
@@ -738,13 +954,50 @@ const productosRelacionados = computed(() => {
     border: 1px solid var(--color-borde);
     background-color: transparent;
     color: var(--color-primario);
-    cursor: pointer;
 }
 
 .btn-favorito:hover,
 .btn-favorito.activo {
     color: #E53935;
     border-color: #E53935;
+}
+
+/* Mensajes del carrito */
+
+.mensaje-carrito {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.mensaje-carrito svg {
+    flex-shrink: 0;
+}
+
+.mensaje-carrito.exito {
+    background-color: #E8F7EF;
+    color: #21865C;
+}
+
+.mensaje-carrito.error {
+    background-color: #FDECEC;
+    color: #C62828;
+}
+
+.mensaje-enter-active,
+.mensaje-leave-active {
+    transition: all 0.25s ease;
+}
+
+.mensaje-enter-from,
+.mensaje-leave-to {
+    opacity: 0;
+    transform: translateY(-5px);
 }
 
 /* Beneficios */

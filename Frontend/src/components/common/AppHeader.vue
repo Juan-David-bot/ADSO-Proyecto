@@ -1,3 +1,4 @@
+
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -10,12 +11,30 @@ import {
     ShoppingCart
 } from 'lucide-vue-next'
 
-const busqueda = ref('')
+import { useCarritoStore } from '../../stores/carrito'
+
+// Configuración del Router
 const router = useRouter()
 
-// Navegar al inicio de sesión
+// Conectar con Pinia
+const carrito = useCarritoStore()
+
+// Variable del buscador
+const busqueda = ref('')
+
+// Ir a la página principal
+function irInicio() {
+    router.push('/')
+}
+
+// Ir al inicio de sesión
 function irLogin() {
     router.push('/login')
+}
+
+// Ir al carrito de compras
+function irCarrito() {
+    router.push('/carrito')
 }
 
 // Buscar productos
@@ -27,10 +46,9 @@ function buscarProductos() {
         path: '/productos',
         query: texto ? { buscar: texto } : {}
     })
+
 }
 </script>
-
-
 
 <template>
 
@@ -39,55 +57,113 @@ function buscarProductos() {
         <div class="contenedor header-content">
 
             <!-- Logo de PetZone -->
-            <div class="logo">
+
+            <button
+                class="logo"
+                type="button"
+                aria-label="Ir a la página principal"
+                @click="irInicio"
+            >
 
                 <PawPrint :size="38" />
 
-                <h1>Pet<span>Zone</span></h1>
+                <span class="nombre-logo">
+                    Pet<span>Zone</span>
+                </span>
 
-            </div>
+            </button>
+
+            <!-- Buscador de productos -->
 
             <form
-    class="buscador"
-    @submit.prevent="buscarProductos"
->
+                class="buscador"
+                @submit.prevent="buscarProductos"
+            >
 
-    <input
-        type="text"
-        placeholder="¿Qué necesita tu mascota?"
-        v-model="busqueda"
-        aria-label="Buscar productos"
-    >
+                <input
+                    type="text"
+                    placeholder="¿Qué necesita tu mascota?"
+                    v-model="busqueda"
+                    aria-label="Buscar productos"
+                >
 
-    <button
-        type="submit"
-        aria-label="Buscar"
-    >
+                <button
+                    type="submit"
+                    aria-label="Buscar"
+                >
 
-        <Search :size="22" />
+                    <Search :size="22" />
 
-    </button>
+                </button>
 
-</form>
+            </form>
 
-            <!-- Opciones del usuario -->
+            <!-- Acciones del Header -->
+
             <div class="acciones">
 
-                <button class="accion" type="button" @click="irLogin">
+                <!-- Mi cuenta -->
+
+                <button
+                    class="accion"
+                    type="button"
+                    @click="irLogin"
+                >
+
                     <UserRound :size="26" />
+
                     <span>Mi cuenta</span>
+
                 </button>
 
-                <button class="accion" type="button">
+                <!-- Favoritos -->
+
+                <button
+                    class="accion"
+                    type="button"
+                    title="Disponible en el próximo módulo"
+                >
+
                     <Heart :size="26" />
+
                     <span>Favoritos</span>
+
                 </button>
 
-                <button class="accion" type="button">
+                <!-- Carrito de compras -->
+
+                <button
+                    class="accion"
+                    type="button"
+                    :aria-label="'Carrito de compras, ' +
+                        carrito.totalProductos + ' unidades'"
+                    @click="irCarrito"
+                >
 
                     <div class="carrito-icono">
+
                         <ShoppingCart :size="26" />
-                        <span class="contador">0</span>
+
+                        <!-- Contador dinámico -->
+
+                        <Transition
+                            name="contador"
+                            mode="out-in"
+                        >
+
+                            <span
+                                :key="carrito.totalProductos"
+                                class="contador"
+                            >
+
+                                {{ carrito.totalProductos > 99
+                                    ? '99+'
+                                    : carrito.totalProductos }}
+
+                            </span>
+
+                        </Transition>
+
                     </div>
 
                     <span>Carrito</span>
@@ -104,6 +180,8 @@ function buscarProductos() {
 
 <style scoped>
 
+/* Encabezado principal */
+
 .header {
     background-color: var(--color-blanco);
     border-bottom: 1px solid var(--color-borde);
@@ -117,23 +195,27 @@ function buscarProductos() {
     gap: 35px;
 }
 
-/* Logo */
+/* Logo de PetZone */
 
 .logo {
     display: flex;
     align-items: center;
     gap: 8px;
     color: var(--color-secundario);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0;
 }
 
-.logo h1 {
+.nombre-logo {
     color: var(--color-primario);
     font-size: 32px;
     font-weight: 800;
     letter-spacing: -1.5px;
 }
 
-.logo h1 span {
+.nombre-logo span {
     color: var(--color-secundario);
 }
 
@@ -157,6 +239,7 @@ function buscarProductos() {
 
 .buscador input {
     width: 100%;
+    min-width: 0;
     padding: 14px 20px;
     border: none;
     outline: none;
@@ -173,9 +256,15 @@ function buscarProductos() {
     border: none;
     background: transparent;
     color: var(--color-primario);
+    cursor: pointer;
+    transition: var(--transicion);
 }
 
-/* Opciones del usuario */
+.buscador button:hover {
+    color: var(--color-secundario);
+}
+
+/* Acciones del Header */
 
 .acciones {
     display: flex;
@@ -193,6 +282,7 @@ function buscarProductos() {
     color: var(--color-primario);
     transition: var(--transicion);
     white-space: nowrap;
+    cursor: pointer;
 }
 
 .accion span {
@@ -204,26 +294,58 @@ function buscarProductos() {
     color: var(--color-secundario);
 }
 
-/* Contador del carrito */
+/* Icono del carrito */
 
 .carrito-icono {
     position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
+
+/* Contador dinámico */
 
 .carrito-icono .contador {
     position: absolute;
     top: -8px;
     right: -10px;
-    width: 19px;
+    min-width: 19px;
     height: 19px;
+    padding: 0 4px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 50%;
+    border-radius: 20px;
     background-color: var(--color-secundario);
     color: var(--color-primario);
     font-size: 11px;
     font-weight: 700;
+}
+
+/* Animación del contador */
+
+.contador-enter-active,
+.contador-leave-active {
+    transition: all 0.15s ease;
+}
+
+.contador-enter-from {
+    opacity: 0;
+    transform: scale(0.5);
+}
+
+.contador-leave-to {
+    opacity: 0;
+    transform: scale(1.3);
+}
+
+/* Accesibilidad */
+
+.logo:focus-visible,
+.accion:focus-visible {
+    outline: 2px solid var(--color-primario);
+    outline-offset: 5px;
+    border-radius: 5px;
 }
 
 /* Diseño responsive */
@@ -235,7 +357,7 @@ function buscarProductos() {
         gap: 18px;
     }
 
-    .logo h1 {
+    .nombre-logo {
         font-size: 25px;
     }
 
