@@ -31,6 +31,7 @@ import LoginView from '../views/auth/LoginView.vue'
 // Administración
 import AdminDashboardView from '../views/admin/AdminDashboardView.vue'
 import AdminLoginView from '../views/admin/AdminLoginView.vue'
+import AdminClientsView from '../views/admin/AdminClientsView.vue'
 
 // Stores
 import { useAuthStore } from '../stores/auth'
@@ -52,9 +53,7 @@ const router = createRouter({
 
     routes: [
 
-        // ==================================
         // FRONTEND DEL CLIENTE
-        // ==================================
 
         {
             path: '/',
@@ -128,9 +127,7 @@ const router = createRouter({
             ]
         },
 
-        // ==================================
         // AUTENTICACIÓN DEL CLIENTE
-        // ==================================
 
         {
             path: '/',
@@ -156,9 +153,7 @@ const router = createRouter({
             ]
         },
 
-        // ==================================
         // AUTENTICACIÓN ADMINISTRATIVA
-        // ==================================
 
         {
             path: '/admin/login',
@@ -177,9 +172,7 @@ const router = createRouter({
             ]
         },
 
-        // ==================================
         // PANEL ADMINISTRATIVO
-        // ==================================
 
         {
             path: '/admin',
@@ -205,6 +198,15 @@ const router = createRouter({
                         titulo: 'Dashboard',
                         permiso: 'dashboard'
                     }
+                },
+                {
+                    path: 'clientes',
+                    name: 'admin-clientes',
+                    component: AdminClientsView,
+                    meta: {
+                        titulo: 'Gestión de clientes',
+                        permiso: 'clientes'
+                    }
                 }
             ]
         }
@@ -213,16 +215,14 @@ const router = createRouter({
 
 })
 
-// ==================================
 // PROTECCIÓN DE RUTAS
-// ==================================
 
 router.beforeEach((to) => {
 
     const auth = useAuthStore()
     const adminAuth = useAdminAuthStore()
 
-    // Proteger rutas administrativas
+    // Rutas administrativas
     if (to.meta.requiereAdminAuth) {
 
         if (!adminAuth.autenticado) {
@@ -233,7 +233,6 @@ router.beforeEach((to) => {
 
         }
 
-        // Verificar permiso del empleado
         if (
             to.meta.permiso &&
             !adminAuth.tienePermiso(to.meta.permiso)
@@ -247,8 +246,7 @@ router.beforeEach((to) => {
 
     }
 
-    // Evitar acceder al Login administrativo
-    // cuando ya existe una sesión activa
+    // Login administrativo
     if (
         to.meta.soloInvitadosAdmin &&
         adminAuth.autenticado
@@ -260,13 +258,12 @@ router.beforeEach((to) => {
 
     }
 
-    // Proteger rutas del cliente
+    // Rutas protegidas del cliente
     if (
         to.meta.requiereAuth &&
         !auth.autenticado
     ) {
 
-        // Veterinaria
         if (to.name === 'agendar-cita') {
 
             return {
@@ -282,7 +279,6 @@ router.beforeEach((to) => {
 
         }
 
-        // Adopciones
         if (to.name === 'solicitar-adopcion') {
 
             return {
@@ -301,8 +297,7 @@ router.beforeEach((to) => {
 
     }
 
-    // Evitar acceder al Login del cliente
-    // cuando existe una sesión activa
+    // Login del cliente
     if (
         to.meta.soloInvitados &&
         auth.autenticado

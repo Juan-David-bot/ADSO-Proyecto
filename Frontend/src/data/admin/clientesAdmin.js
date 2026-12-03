@@ -1,0 +1,87 @@
+
+export const clientesAdmin = [
+    {
+        id: 1,
+        nombre: 'María',
+        apellido: 'García',
+        correo: 'maria@example.com',
+        telefono: '3000000001',
+        ciudad: 'Cali',
+        fechaRegistro: '2026-11-10',
+        estado: 'activo',
+        pedidos: 4,
+        mascotas: 2,
+        citas: 3,
+        adopciones: 0
+    },
+    {
+        id: 2,
+        nombre: 'Carlos',
+        apellido: 'Rodríguez',
+        correo: 'carlos@example.com',
+        telefono: '3000000002',
+        ciudad: 'Yumbo',
+        fechaRegistro: '2026-11-15',
+        estado: 'activo',
+        pedidos: 2,
+        mascotas: 1,
+        citas: 1,
+        adopciones: 1
+    },
+    {
+        id: 3,
+        nombre: 'Laura',
+        apellido: 'Martínez',
+        correo: 'laura@example.com',
+        telefono: '3000000003',
+        ciudad: 'Palmira',
+        fechaRegistro: '2026-11-18',
+        estado: 'activo',
+        pedidos: 6,
+        mascotas: 3,
+        citas: 4,
+        adopciones: 0
+    },
+    {
+        id: 4,
+        nombre: 'David',
+        apellido: 'Gómez',
+        correo: 'david@example.com',
+        telefono: '3000000004',
+        ciudad: 'Cali',
+        fechaRegistro: '2026-11-20',
+        estado: 'inactivo',
+        pedidos: 1,
+        mascotas: 1,
+        citas: 0,
+        adopciones: 0
+    },
+    {
+        id: 5,
+        nombre: 'Valentina',
+        apellido: 'Torres',
+        correo: 'valentina@example.com',
+        telefono: '3000000005',
+        ciudad: 'Jamundí',
+        fechaRegistro: '2026-12-01',
+        estado: 'activo',
+        pedidos: 3,
+        mascotas: 2,
+        citas: 2,
+        adopciones: 1
+    },
+    {
+        id: 6,
+        nombre: 'Daniel',
+        apellido: 'Ramírez',
+        correo: 'daniel@example.com',
+        telefono: '3000000006',
+        ciudad: 'Cali',
+        fechaRegistro: '2026-12-02',
+        estado: 'activo',
+        pedidos: 0,
+        mascotas: 0,
+        citas: 0,
+        adopciones: 0
+    }
+]

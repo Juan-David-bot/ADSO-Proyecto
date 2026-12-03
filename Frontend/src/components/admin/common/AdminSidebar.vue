@@ -5,26 +5,14 @@ import { RouterLink, useRoute } from 'vue-router'
 
 import {
     PawPrint,
-    LayoutDashboard,
-    Package,
-    Layers,
-    Warehouse,
-    ShoppingCart,
-    CreditCard,
-    Users,
-    Contact,
-    Stethoscope,
-    HeartHandshake,
-    ChartNoAxesCombined,
-    Settings,
     Store,
     LogOut,
     ChevronRight,
     X
 } from 'lucide-vue-next'
 
-// Store administrativo
 import { useAdminAuthStore } from '../../../stores/adminAuth'
+import { gruposMenuAdmin } from '../../../data/admin/menuAdmin'
 
 const route = useRoute()
 const adminAuth = useAdminAuthStore()
@@ -45,151 +33,23 @@ const emit = defineEmits([
     'cerrar-sesion'
 ])
 
-// Opciones administrativas
-const grupos = [
-    {
-        titulo: 'GENERAL',
-        opciones: [
-            {
-                nombre: 'Dashboard',
-                icono: LayoutDashboard,
-                ruta: '/admin/dashboard',
-                permiso: 'dashboard',
-                habilitado: true
-            }
-        ]
-    },
-    {
-        titulo: 'GESTIÓN COMERCIAL',
-        opciones: [
-            {
-                nombre: 'Productos',
-                icono: Package,
-                ruta: '/admin/productos',
-                permiso: 'productos',
-                habilitado: false
-            },
-            {
-                nombre: 'Categorías',
-                icono: Layers,
-                ruta: '/admin/categorias',
-                permiso: 'categorias',
-                habilitado: false
-            },
-            {
-                nombre: 'Inventario',
-                icono: Warehouse,
-                ruta: '/admin/inventario',
-                permiso: 'inventario',
-                habilitado: false
-            },
-            {
-                nombre: 'Pedidos',
-                icono: ShoppingCart,
-                ruta: '/admin/pedidos',
-                permiso: 'pedidos',
-                habilitado: false
-            },
-            {
-                nombre: 'Pagos',
-                icono: CreditCard,
-                ruta: '/admin/pagos',
-                permiso: 'pagos',
-                habilitado: false
-            }
-        ]
-    },
-    {
-        titulo: 'GESTIÓN DE PERSONAS',
-        opciones: [
-            {
-                nombre: 'Clientes',
-                icono: Users,
-                ruta: '/admin/clientes',
-                permiso: 'clientes',
-                habilitado: false
-            },
-            {
-                nombre: 'Empleados',
-                icono: Contact,
-                ruta: '/admin/empleados',
-                permiso: 'empleados',
-                habilitado: false
-            }
-        ]
-    },
-    {
-        titulo: 'SERVICIOS Y BIENESTAR',
-        opciones: [
-            {
-                nombre: 'Veterinaria',
-                icono: Stethoscope,
-                ruta: '/admin/veterinaria',
-                permiso: 'veterinaria',
-                habilitado: false
-            },
-            {
-                nombre: 'Mascotas',
-                icono: PawPrint,
-                ruta: '/admin/mascotas',
-                permiso: 'mascotas',
-                habilitado: false
-            },
-            {
-                nombre: 'Adopciones',
-                icono: HeartHandshake,
-                ruta: '/admin/adopciones',
-                permiso: 'adopciones',
-                habilitado: false
-            }
-        ]
-    },
-    {
-        titulo: 'ADMINISTRACIÓN',
-        opciones: [
-            {
-                nombre: 'Reportes',
-                icono: ChartNoAxesCombined,
-                ruta: '/admin/reportes',
-                permiso: 'reportes',
-                habilitado: false
-            },
-            {
-                nombre: 'Configuración',
-                icono: Settings,
-                ruta: '/admin/configuracion',
-                permiso: 'configuracion',
-                habilitado: false
-            }
-        ]
-    }
-]
-
-// Filtrar opciones según los permisos
 const gruposVisibles = computed(() => {
 
-    return grupos
+    return gruposMenuAdmin
         .map(grupo => ({
-
             ...grupo,
-
             opciones: grupo.opciones.filter(
-                opcion => adminAuth.tienePermiso(
-                    opcion.permiso
-                )
+                opcion => adminAuth.tienePermiso(opcion.permiso)
             )
-
         }))
         .filter(grupo => grupo.opciones.length > 0)
 
 })
 
-// Determinar si el menú está contraído
 const menuContraido = computed(() => {
     return props.colapsado && !props.abiertoMovil
 })
 
-// Determinar opción seleccionada
 function esRutaActiva(ruta) {
 
     return route.path === ruta ||
@@ -197,12 +57,10 @@ function esRutaActiva(ruta) {
 
 }
 
-// Cerrar menú móvil
 function cerrarMenu() {
     emit('cerrar-menu')
 }
 
-// Solicitar cierre de sesión
 function cerrarSesion() {
     emit('cerrar-sesion')
 }
@@ -218,8 +76,6 @@ function cerrarSesion() {
         }"
     >
 
-        <!-- Identidad de PetZone -->
-
         <div class="sidebar-encabezado">
 
             <RouterLink
@@ -230,23 +86,15 @@ function cerrarSesion() {
             >
 
                 <div class="marca-icono">
-
-                    <PawPrint
-                        :size="29"
-                        :stroke-width="2"
-                    />
-
+                    <PawPrint :size="29" :stroke-width="2" />
                 </div>
 
                 <div
                     v-if="!menuContraido"
                     class="marca-texto"
                 >
-
                     <strong>PetZone</strong>
-
                     <span>Panel administrativo</span>
-
                 </div>
 
             </RouterLink>
@@ -257,14 +105,10 @@ function cerrarSesion() {
                 aria-label="Cerrar menú administrativo"
                 @click="cerrarMenu"
             >
-
                 <X :size="23" />
-
             </button>
 
         </div>
-
-        <!-- Menú administrativo -->
 
         <nav
             class="sidebar-navegacion"
@@ -281,9 +125,7 @@ function cerrarSesion() {
                     v-if="!menuContraido"
                     class="titulo-grupo"
                 >
-
                     {{ grupo.titulo }}
-
                 </span>
 
                 <div class="lista-opciones">
@@ -293,15 +135,11 @@ function cerrarSesion() {
                         :key="opcion.ruta"
                     >
 
-                        <!-- Opciones habilitadas -->
-
                         <RouterLink
                             v-if="opcion.habilitado"
                             :to="opcion.ruta"
                             class="opcion-menu"
-                            :class="{
-                                activa: esRutaActiva(opcion.ruta)
-                            }"
+                            :class="{ activa: esRutaActiva(opcion.ruta) }"
                             :title="opcion.nombre"
                             :aria-label="opcion.nombre"
                             @click="cerrarMenu"
@@ -316,9 +154,7 @@ function cerrarSesion() {
                             <template v-if="!menuContraido">
 
                                 <span class="nombre-opcion">
-
                                     {{ opcion.nombre }}
-
                                 </span>
 
                                 <ChevronRight
@@ -330,8 +166,6 @@ function cerrarSesion() {
                             </template>
 
                         </RouterLink>
-
-                        <!-- Módulos pendientes -->
 
                         <button
                             v-else
@@ -352,9 +186,7 @@ function cerrarSesion() {
                                 v-if="!menuContraido"
                                 class="nombre-opcion"
                             >
-
                                 {{ opcion.nombre }}
-
                             </span>
 
                         </button>
@@ -366,8 +198,6 @@ function cerrarSesion() {
             </div>
 
         </nav>
-
-        <!-- Acciones inferiores -->
 
         <div class="sidebar-pie">
 
@@ -407,13 +237,8 @@ function cerrarSesion() {
                 v-if="!menuContraido"
                 class="version-sistema"
             >
-
                 PetZone · Administración
-
-                <span>
-                    Versión de desarrollo
-                </span>
-
+                <span>Versión de desarrollo</span>
             </div>
 
         </div>
@@ -424,30 +249,23 @@ function cerrarSesion() {
 
 <style scoped>
 
-/* Contenedor principal */
-
 .admin-sidebar {
     position: fixed;
     top: 0;
     bottom: 0;
     left: 0;
     z-index: 1100;
-
     display: flex;
     flex-direction: column;
-
     width: var(--admin-sidebar-ancho);
     height: 100vh;
     height: 100dvh;
-
     background: linear-gradient(
         180deg,
         var(--admin-primario),
         var(--admin-primario-oscuro)
     );
-
     color: var(--admin-blanco);
-
     transition:
         width var(--admin-transicion),
         transform var(--admin-transicion);
@@ -456,8 +274,6 @@ function cerrarSesion() {
 .admin-sidebar.colapsado {
     width: var(--admin-sidebar-colapsado);
 }
-
-/* Encabezado */
 
 .sidebar-encabezado {
     display: flex;
@@ -519,8 +335,6 @@ function cerrarSesion() {
     color: white;
 }
 
-/* Navegación */
-
 .sidebar-navegacion {
     flex: 1;
     min-height: 0;
@@ -539,8 +353,6 @@ function cerrarSesion() {
     background-color: #426487;
     border-radius: 10px;
 }
-
-/* Grupos del menú */
 
 .grupo-menu {
     margin-bottom: 24px;
@@ -567,30 +379,23 @@ function cerrarSesion() {
     gap: 4px;
 }
 
-/* Opciones */
-
 .opcion-menu {
     position: relative;
     display: flex;
     align-items: center;
     gap: 12px;
-
     width: 100%;
     min-height: 43px;
     padding: 11px 13px;
-
     background-color: transparent;
     color: #D6E3F2;
-
     border: none;
     border-radius: 8px;
-
     font-family: inherit;
     font-size: 13px;
     font-weight: 500;
     text-align: left;
     text-decoration: none;
-
     cursor: pointer;
     transition: var(--admin-transicion);
 }
@@ -608,8 +413,6 @@ function cerrarSesion() {
     background-color: rgba(255, 255, 255, 0.08);
     color: white;
 }
-
-/* Opción seleccionada */
 
 .opcion-menu.activa {
     background-color: rgba(255, 255, 255, 0.12);
@@ -633,14 +436,10 @@ function cerrarSesion() {
     color: var(--admin-secundario);
 }
 
-/* Módulos pendientes */
-
 .opcion-menu.pendiente {
     opacity: 0.65;
     cursor: not-allowed;
 }
-
-/* Parte inferior */
 
 .sidebar-pie {
     display: flex;
@@ -675,8 +474,6 @@ function cerrarSesion() {
     font-size: 9px;
 }
 
-/* Menú contraído */
-
 .colapsado .sidebar-encabezado {
     justify-content: center;
     padding: 16px 8px;
@@ -706,8 +503,6 @@ function cerrarSesion() {
 .colapsado .sidebar-pie {
     padding: 13px 12px;
 }
-
-/* Dispositivos móviles */
 
 @media (max-width: 900px) {
 
