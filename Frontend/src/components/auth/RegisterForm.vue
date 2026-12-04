@@ -1,6 +1,7 @@
-
 <script setup>
 import { reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import authService from '../../services/authService'
 
 import {
     UserRound,
@@ -14,7 +15,10 @@ import {
     CircleCheck
 } from 'lucide-vue-next'
 
+const router = useRouter()
+
 // Datos del formulario
+
 const usuario = reactive({
     nombre: '',
     apellido: '',
@@ -27,18 +31,23 @@ const usuario = reactive({
 })
 
 // Control de visibilidad de las contraseñas
+
 const mostrarContrasena = ref(false)
 const mostrarConfirmacion = ref(false)
 
-// Mensajes del formulario
+// Control del registro
+
+const procesando = ref(false)
 const errores = ref({})
+const mensajeError = ref('')
 const registroValidado = ref(false)
 
 // Validar los campos
+
 function validarFormulario() {
 
     errores.value = {}
-    registroValidado.value = false
+    mensajeError.value = ''
 
     if (!usuario.nombre.trim()) {
         errores.value.nombre = 'Ingresa tu nombre.'
@@ -60,9 +69,12 @@ function validarFormulario() {
         errores.value.ciudad = 'Ingresa tu ciudad.'
     }
 
-    if (usuario.contrasena.length < 8) {
+    if (
+        usuario.contrasena.length < 15 ||
+        usuario.contrasena.length > 128
+    ) {
         errores.value.contrasena =
-            'La contraseña debe tener mínimo 8 caracteres.'
+            'La contraseña debe tener entre 15 y 128 caracteres.'
     }
 
     if (
@@ -81,14 +93,96 @@ function validarFormulario() {
     return Object.keys(errores.value).length === 0
 }
 
-// Procesar el formulario
-function registrarUsuario() {
+// Registrar usuario en Spring Boot
+
+async function registrarUsuario() {
+
+    if (procesando.value || registroValidado.value) {
+        return
+    }
 
     if (!validarFormulario()) {
         return
     }
 
-    registroValidado.value = true
+    procesando.value = true
+
+    try {
+
+        await authService.registrar({
+            nombre: usuario.nombre.trim(),
+            apellido: usuario.apellido.trim(),
+            correo: usuario.correo.trim(),
+            telefono: usuario.telefono.trim(),
+            ciudad: usuario.ciudad.trim(),
+            contrasena: usuario.contrasena
+        })
+
+        registroValidado.value = true
+
+        // Limpiar contraseñas
+
+        usuario.contrasena = ''
+        usuario.confirmarContrasena = ''
+
+    } catch (error) {
+
+        const respuesta = error.response?.data
+
+        if (
+            respuesta?.errores &&
+            typeof respuesta.errores === 'object' &&
+            !Array.isArray(respuesta.errores)
+        ) {
+            errores.value = respuesta.errores
+        }
+
+        if (error.response?.status === 409) {
+
+            mensajeError.value =
+                respuesta?.mensaje ||
+                'El correo electrónico ya se encuentra registrado.'
+
+        } else if (!error.response) {
+
+            mensajeError.value =
+                'No fue posible conectar con el servidor. Inténtalo nuevamente.'
+
+        } else {
+
+            mensajeError.value =
+                respuesta?.mensaje ||
+                respuesta?.message ||
+                'No fue posible crear la cuenta.'
+
+        }
+
+    } finally {
+
+        procesando.value = false
+
+    }
+
+    // Redireccionar únicamente si el registro fue exitoso
+
+    if (registroValidado.value) {
+
+        try {
+
+            await router.replace({ name: 'inicio' })
+
+        } catch {
+
+            // La cuenta ya fue creada.
+            // No se debe volver a enviar el registro.
+
+            mensajeError.value =
+                'Tu cuenta fue creada. Puedes regresar al inicio.'
+
+        }
+
+    }
+
 }
 </script>
 
@@ -108,8 +202,10 @@ function registrarUsuario() {
 
                 <label for="nombre">Nombre</label>
 
-                <div class="input-group"
-                     :class="{ error: errores.nombre }">
+                <div
+                    class="input-group"
+                    :class="{ error: errores.nombre }"
+                >
 
                     <UserRound :size="19" />
 
@@ -123,7 +219,10 @@ function registrarUsuario() {
 
                 </div>
 
-                <span v-if="errores.nombre" class="mensaje-error">
+                <span
+                    v-if="errores.nombre"
+                    class="mensaje-error"
+                >
                     {{ errores.nombre }}
                 </span>
 
@@ -133,8 +232,10 @@ function registrarUsuario() {
 
                 <label for="apellido">Apellido</label>
 
-                <div class="input-group"
-                     :class="{ error: errores.apellido }">
+                <div
+                    class="input-group"
+                    :class="{ error: errores.apellido }"
+                >
 
                     <UserRound :size="19" />
 
@@ -148,7 +249,10 @@ function registrarUsuario() {
 
                 </div>
 
-                <span v-if="errores.apellido" class="mensaje-error">
+                <span
+                    v-if="errores.apellido"
+                    class="mensaje-error"
+                >
                     {{ errores.apellido }}
                 </span>
 
@@ -162,8 +266,10 @@ function registrarUsuario() {
 
             <label for="correo">Correo electrónico</label>
 
-            <div class="input-group"
-                 :class="{ error: errores.correo }">
+            <div
+                class="input-group"
+                :class="{ error: errores.correo }"
+            >
 
                 <Mail :size="19" />
 
@@ -177,7 +283,10 @@ function registrarUsuario() {
 
             </div>
 
-            <span v-if="errores.correo" class="mensaje-error">
+            <span
+                v-if="errores.correo"
+                class="mensaje-error"
+            >
                 {{ errores.correo }}
             </span>
 
@@ -189,8 +298,10 @@ function registrarUsuario() {
 
             <label for="telefono">Teléfono</label>
 
-            <div class="input-group"
-                 :class="{ error: errores.telefono }">
+            <div
+                class="input-group"
+                :class="{ error: errores.telefono }"
+            >
 
                 <Phone :size="19" />
 
@@ -206,7 +317,10 @@ function registrarUsuario() {
 
             </div>
 
-            <span v-if="errores.telefono" class="mensaje-error">
+            <span
+                v-if="errores.telefono"
+                class="mensaje-error"
+            >
                 {{ errores.telefono }}
             </span>
 
@@ -218,8 +332,10 @@ function registrarUsuario() {
 
             <label for="ciudad">Ciudad</label>
 
-            <div class="input-group"
-                 :class="{ error: errores.ciudad }">
+            <div
+                class="input-group"
+                :class="{ error: errores.ciudad }"
+            >
 
                 <MapPin :size="19" />
 
@@ -233,7 +349,10 @@ function registrarUsuario() {
 
             </div>
 
-            <span v-if="errores.ciudad" class="mensaje-error">
+            <span
+                v-if="errores.ciudad"
+                class="mensaje-error"
+            >
                 {{ errores.ciudad }}
             </span>
 
@@ -245,17 +364,20 @@ function registrarUsuario() {
 
             <label for="contrasena">Contraseña</label>
 
-            <div class="input-group"
-                 :class="{ error: errores.contrasena }">
+            <div
+                class="input-group"
+                :class="{ error: errores.contrasena }"
+            >
 
                 <LockKeyhole :size="19" />
 
                 <input
                     id="contrasena"
                     :type="mostrarContrasena ? 'text' : 'password'"
-                    placeholder="Mínimo 8 caracteres"
+                    placeholder="Mínimo 15 caracteres"
                     v-model="usuario.contrasena"
                     autocomplete="new-password"
+                    maxlength="128"
                 >
 
                 <button
@@ -267,14 +389,21 @@ function registrarUsuario() {
                     @click="mostrarContrasena = !mostrarContrasena"
                 >
 
-                    <EyeOff v-if="mostrarContrasena" :size="19" />
+                    <EyeOff
+                        v-if="mostrarContrasena"
+                        :size="19"
+                    />
+
                     <Eye v-else :size="19" />
 
                 </button>
 
             </div>
 
-            <span v-if="errores.contrasena" class="mensaje-error">
+            <span
+                v-if="errores.contrasena"
+                class="mensaje-error"
+            >
                 {{ errores.contrasena }}
             </span>
 
@@ -284,10 +413,14 @@ function registrarUsuario() {
 
         <div class="campo">
 
-            <label for="confirmacion">Confirmar contraseña</label>
+            <label for="confirmacion">
+                Confirmar contraseña
+            </label>
 
-            <div class="input-group"
-                 :class="{ error: errores.confirmarContrasena }">
+            <div
+                class="input-group"
+                :class="{ error: errores.confirmarContrasena }"
+            >
 
                 <LockKeyhole :size="19" />
 
@@ -297,6 +430,7 @@ function registrarUsuario() {
                     placeholder="Repite tu contraseña"
                     v-model="usuario.confirmarContrasena"
                     autocomplete="new-password"
+                    maxlength="128"
                 >
 
                 <button
@@ -308,7 +442,11 @@ function registrarUsuario() {
                     @click="mostrarConfirmacion = !mostrarConfirmacion"
                 >
 
-                    <EyeOff v-if="mostrarConfirmacion" :size="19" />
+                    <EyeOff
+                        v-if="mostrarConfirmacion"
+                        :size="19"
+                    />
+
                     <Eye v-else :size="19" />
 
                 </button>
@@ -350,15 +488,37 @@ function registrarUsuario() {
 
         <!-- Botón registrar -->
 
-        <button type="submit" class="btn-registro">
+        <button
+            type="submit"
+            class="btn-registro"
+            :disabled="procesando || registroValidado"
+        >
 
-            Crear mi cuenta
+            {{
+                registroValidado
+                    ? 'Cuenta creada'
+                    : procesando
+                        ? 'Creando cuenta...'
+                        : 'Crear mi cuenta'
+            }}
 
             <ArrowRight :size="20" />
 
         </button>
 
-        <!-- Mensaje de validación -->
+        <!-- Mensaje de error -->
+
+        <div
+            v-if="mensajeError"
+            class="alerta-error"
+            role="alert"
+        >
+
+            {{ mensajeError }}
+
+        </div>
+
+        <!-- Mensaje de registro exitoso -->
 
         <div
             v-if="registroValidado"
@@ -369,11 +529,19 @@ function registrarUsuario() {
             <CircleCheck :size="22" />
 
             <span>
-                Datos validados correctamente.
-                Registro pendiente de conexión con el servidor.
+                ¡Cuenta creada correctamente!
+                Ya puedes iniciar sesión.
             </span>
 
         </div>
+
+        <RouterLink
+            v-if="registroValidado"
+            :to="{ name: 'inicio' }"
+            replace
+        >
+            Regresar al inicio
+        </RouterLink>
 
     </form>
 
@@ -461,6 +629,7 @@ function registrarUsuario() {
     border: none;
     background: transparent;
     color: #64748B;
+    cursor: pointer;
 }
 
 .btn-ojo:hover {
@@ -506,11 +675,17 @@ function registrarUsuario() {
     font-size: 15px;
     font-weight: 600;
     transition: var(--transicion);
+    cursor: pointer;
 }
 
-.btn-registro:hover {
+.btn-registro:hover:not(:disabled) {
     background-color: #102D4D;
     transform: translateY(-2px);
+}
+
+.btn-registro:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
 }
 
 /* Mensajes de error */
@@ -525,7 +700,16 @@ function registrarUsuario() {
     font-size: 12px;
 }
 
-/* Mensaje de validación correcta */
+.alerta-error {
+    padding: 14px;
+    border: 1px solid #FECACA;
+    border-radius: 10px;
+    background-color: #FEF2F2;
+    color: #B91C1C;
+    font-size: 13px;
+}
+
+/* Mensaje de registro exitoso */
 
 .mensaje-exito {
     display: flex;

@@ -1,4 +1,3 @@
-
 <script setup>
 import { ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -16,23 +15,27 @@ import {
 } from 'lucide-vue-next'
 
 const props = defineProps({
+
     titulo: {
         type: String,
         default: 'Dashboard'
     },
+
     usuario: {
         type: Object,
         default: () => ({
-            nombre: 'Administrador',
+            nombre: '',
             apellido: '',
-            correo: 'admin@petzone.example',
-            rol: 'Demostración'
+            correo: '',
+            rol: ''
         })
     },
+
     menuExpandido: {
         type: Boolean,
         default: true
     }
+
 })
 
 const emit = defineEmits([
@@ -41,54 +44,80 @@ const emit = defineEmits([
 ])
 
 // Menús desplegables
+
+const mostrarPerfil = ref(false)
 const menuUsuario = ref(false)
 const menuNotificaciones = ref(false)
 
 // Nombre completo
+
 const nombreCompleto = computed(() => {
+
     return [
         props.usuario.nombre,
         props.usuario.apellido
     ].filter(Boolean).join(' ')
+
 })
 
 // Iniciales
+
 const iniciales = computed(() => {
+
     const nombre = props.usuario.nombre || ''
     const apellido = props.usuario.apellido || ''
 
     if (apellido) {
+
         return (
             nombre.charAt(0) +
             apellido.charAt(0)
         ).toUpperCase()
+
     }
 
     return nombre.slice(0, 2).toUpperCase() || 'AD'
+
 })
 
 // Alternar menú de usuario
+
 function alternarUsuario() {
+
     menuNotificaciones.value = false
+
     menuUsuario.value = !menuUsuario.value
+
 }
 
 // Alternar notificaciones
+
 function alternarNotificaciones() {
+
     menuUsuario.value = false
+
     menuNotificaciones.value = !menuNotificaciones.value
+
 }
 
 // Cerrar menús
+
 function cerrarMenus() {
+
     menuUsuario.value = false
+
     menuNotificaciones.value = false
+
 }
 
 // Solicitar cierre de sesión
+
 function cerrarSesion() {
+
     cerrarMenus()
+
     emit('cerrar-sesion')
+
 }
 </script>
 
@@ -110,7 +139,9 @@ function cerrarSesion() {
                 :aria-expanded="menuExpandido"
                 @click="emit('alternar-menu')"
             >
+
                 <PanelLeft :size="23" />
+
             </button>
 
             <div class="informacion-pagina">
@@ -141,7 +172,7 @@ function cerrarSesion() {
 
                 <ShieldCheck :size="16" />
 
-                Modo demostración
+                Sesión administrativa
 
             </div>
 
@@ -156,7 +187,9 @@ function cerrarSesion() {
                     :aria-expanded="menuNotificaciones"
                     @click="alternarNotificaciones"
                 >
+
                     <Bell :size="23" />
+
                 </button>
 
                 <Transition name="desplegable">
@@ -170,24 +203,23 @@ function cerrarSesion() {
 
                             <h3>Notificaciones</h3>
 
-                            <span>Sin novedades</span>
-
                         </div>
 
                         <div class="estado-notificaciones">
 
                             <div class="icono-notificacion">
+
                                 <Bell :size="30" />
+
                             </div>
 
                             <strong>
-                                No tienes notificaciones
+                                Notificaciones no disponibles
                             </strong>
 
                             <p>
-                                Las notificaciones reales estarán
-                                disponibles cuando conectemos
-                                el servidor.
+                                Este módulo estará disponible
+                                en una próxima actualización.
                             </p>
 
                         </div>
@@ -268,11 +300,13 @@ function cerrarSesion() {
                             <button
                                 type="button"
                                 class="opcion-usuario"
-                                disabled
+                                @click="mostrarPerfil = !mostrarPerfil"
                             >
+
                                 <UserRound :size="19" />
 
                                 Mi perfil administrativo
+
                             </button>
 
                             <RouterLink
@@ -280,9 +314,11 @@ function cerrarSesion() {
                                 class="opcion-usuario"
                                 @click="cerrarMenus"
                             >
+
                                 <Store :size="19" />
 
                                 Ir a la tienda
+
                             </RouterLink>
 
                             <button
@@ -290,10 +326,50 @@ function cerrarSesion() {
                                 class="opcion-usuario salir"
                                 @click="cerrarSesion"
                             >
+
                                 <LogOut :size="19" />
 
                                 Cerrar sesión
+
                             </button>
+
+                        </div>
+
+                        <!-- Datos reales del empleado -->
+
+                        <div
+                            v-if="mostrarPerfil"
+                            class="perfil-administrativo"
+                        >
+
+                            <strong>
+                                Datos de mi cuenta
+                            </strong>
+
+                            <p>
+                                <b>Nombre:</b>
+                                {{ nombreCompleto }}
+                            </p>
+
+                            <p>
+                                <b>Correo:</b>
+                                {{ usuario.correo }}
+                            </p>
+
+                            <p>
+                                <b>Teléfono:</b>
+                                {{ usuario.telefono || 'Sin registrar' }}
+                            </p>
+
+                            <p>
+                                <b>Rol:</b>
+                                {{ usuario.rol }}
+                            </p>
+
+                            <p>
+                                <b>ID empleado:</b>
+                                {{ usuario.idEmpleado ?? 'No asociado' }}
+                            </p>
 
                         </div>
 
@@ -302,7 +378,7 @@ function cerrarSesion() {
                             <Info :size="16" />
 
                             <span>
-                                Cuenta de demostración
+                                Cuenta del personal autorizado
                             </span>
 
                         </div>
@@ -336,15 +412,12 @@ function cerrarSesion() {
     position: sticky;
     top: 0;
     z-index: 1000;
-
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 18px;
-
     min-height: var(--admin-header-alto);
     padding: 12px 26px;
-
     background-color: var(--admin-blanco);
     border-bottom: 1px solid var(--admin-borde);
     box-shadow: var(--admin-sombra);
@@ -412,15 +485,15 @@ function cerrarSesion() {
     font-weight: 600;
 }
 
-/* Indicador de demostración */
+/* Indicador de sesión */
 
 .indicador-demo {
     display: inline-flex;
     align-items: center;
     gap: 7px;
     padding: 8px 12px;
-    background-color: #FFF3E8;
-    color: #B85B20;
+    background-color: #ECFDF5;
+    color: #15803D;
     border-radius: 20px;
     font-size: 11px;
     font-weight: 600;
@@ -505,14 +578,11 @@ function cerrarSesion() {
     position: absolute;
     top: calc(100% + 15px);
     right: 0;
-
     width: min(320px, calc(100vw - 32px));
-
     background-color: white;
     border: 1px solid var(--admin-borde);
     border-radius: 12px;
     box-shadow: 0 10px 35px rgba(15, 23, 42, 0.13);
-
     overflow: hidden;
 }
 
@@ -633,6 +703,31 @@ function cerrarSesion() {
 
 .opcion-usuario.salir:hover {
     background-color: #FDECEC;
+}
+
+/* Perfil administrativo */
+
+.perfil-administrativo {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 18px;
+    background-color: #F8FAFC;
+    border-top: 1px solid var(--admin-borde);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.perfil-administrativo > strong {
+    margin-bottom: 5px;
+    color: var(--admin-primario);
+    font-size: 13px;
+}
+
+.perfil-administrativo p {
+    margin: 0;
+    color: var(--admin-texto-secundario);
+    line-height: 1.6;
 }
 
 .nota-demo {

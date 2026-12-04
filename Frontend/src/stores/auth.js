@@ -1,179 +1,307 @@
-
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-
-// Clave de la sesión de demostración
-const CLAVE_SESION = 'petzone_sesion_demo'
-
-// Recuperar la sesión de demostración
-function cargarSesion() {
-
-    try {
-
-        const datos =
-            sessionStorage.getItem(CLAVE_SESION)
-
-        if (!datos) {
-            return null
-        }
-
-        const usuario = JSON.parse(datos)
-
-        if (!usuario || typeof usuario.correo !== 'string') {
-            return null
-        }
-
-        return usuario
-
-    } catch (error) {
-
-        console.error(
-            'Error al recuperar la sesión:',
-            error
-        )
-
-        return null
-
-    }
-
-}
+import authService from '../services/authService'
 
 export const useAuthStore = defineStore('auth', () => {
 
-    // Usuario actual
-    const usuario = ref(cargarSesion())
+    const sesion = ref(null)
+    const sesionVerificada = ref(false)
+    const cargando = ref(false)
 
-    // Comprobar si existe una sesión de demostración
-    const autenticado = computed(() => {
+    const usuario = computed(() =>
+        sesion.value?.idCliente &&
+        sesion.value.roles?.includes('cliente')
+            ? {
+                ...sesion.value,
+                id: sesion.value.idUsuario,
+                rol: 'cliente'
+            }
+            : null
+    )
 
-        return usuario.value !== null
+    const autenticado = computed(() => !!usuario.value)
 
-    })
+    const nombreCompleto = computed(() =>
+        usuario.value
+            ? `${usuario.value.nombre} ${usuario.value.apellido}`.trim()
+            : ''
+    )
 
-    // Obtener el nombre completo
-    const nombreCompleto = computed(() => {
+    // RECUPERAR SESION
 
-        if (!usuario.value) {
-            return ''
-        }
+    async function recuperarSesion() {
 
-        return `${usuario.value.nombre} ${usuario.value.apellido}`.trim()
-
-    })
-
-    // Guardar la sesión
-    function guardarSesion() {
+        cargando.value = true
 
         try {
 
-            if (usuario.value) {
+            sesion.value =
+                await authService.obtenerUsuarioActual()
 
-                sessionStorage.setItem(
-                    CLAVE_SESION,
-                    JSON.stringify(usuario.value)
-                )
+        } catch {
 
-            } else {
+            sesion.value = null
 
-                sessionStorage.removeItem(CLAVE_SESION)
+        } finally {
+
+            sesionVerificada.value = true
+            cargando.value = false
+
+        }
+
+        return autenticado.value
+
+    }
+
+    // AUTENTICACION GENERAL
+
+    async function autenticar(
+        correo,
+        contrasena,
+        administrativo = false
+    ) {
+
+        if (cargando.value) {
+
+            return {
+                exito: false,
+                mensaje: 'Hay una operación en curso.'
+            }
+
+        }
+
+        cargando.value = true
+
+        try {
+
+            sesion.value = await authService.iniciarSesion(
+                correo.trim(),
+                contrasena
+            )
+
+            const permitido = administrativo
+                ? sesion.value?.permisos?.includes('dashboard.ver')
+                : autenticado.value
+
+            if (!permitido) {
+
+                await authService.cerrarSesion()
+
+                sesion.value = null
+
+                return {
+                    exito: false,
+                    mensaje: 'Esta cuenta no tiene acceso a este portal.'
+                }
+
+            }
+
+            return {
+                exito: true,
+                mensaje: 'Sesión iniciada correctamente.'
+            }
+
+        } catch (error) {
+
+            try {
+
+                sesion.value =
+                    await authService.obtenerUsuarioActual()
+
+            } catch {
+
+                sesion.value = null
+
+            }
+
+            return {
+
+                exito: false,
+
+                mensaje: error.response?.status === 401
+                    ? 'Correo o contraseña incorrectos.'
+                    : 'No fue posible completar el inicio de sesión.'
+
+            }
+
+        } finally {
+
+            sesionVerificada.value = true
+            cargando.value = false
+
+        }
+
+    }
+
+    // INICIAR SESION DEL CLIENTE
+
+    function iniciarSesion(correo, contrasena) {
+
+        return autenticar(correo, contrasena)
+
+    }
+
+    // REGISTRAR CLIENTE
+
+    async function registrar(datos) {
+
+        await authService.registrar(datos)
+
+        const resultado = await iniciarSesion(
+            datos.correo,
+            datos.contrasena
+        )
+
+        return {
+
+            registrado: true,
+
+            autenticado: resultado.exito,
+
+            mensaje: resultado.exito
+                ? 'Cuenta creada correctamente.'
+                : 'Tu cuenta fue creada. Inicia sesión manualmente.'
+
+        }
+
+    }
+
+    // CARGAR PERFIL
+
+    async function cargarPerfil() {
+
+        try {
+
+            sesion.value =
+                await authService.obtenerPerfil()
+
+            return {
+
+                exito: autenticado.value,
+
+                mensaje: autenticado.value
+                    ? 'Perfil cargado.'
+                    : 'Perfil no disponible.'
 
             }
 
         } catch (error) {
 
-            console.error(
-                'Error al guardar la sesión:',
-                error
-            )
+            if (error.response?.status === 401) {
 
-        }
+                sesion.value = null
 
-    }
-
-    // Iniciar una sesión de demostración
-    function iniciarSesionDemo(correo) {
-
-        if (typeof correo !== 'string' || !correo.trim()) {
+            }
 
             return {
+
                 exito: false,
-                mensaje: 'Ingresa un correo válido.'
+
+                mensaje: 'No fue posible consultar el perfil.'
+
             }
 
         }
 
-        usuario.value = {
-
-            id: 1,
-            nombre: 'Cliente',
-            apellido: 'PetZone',
-            correo: correo.trim(),
-            telefono: '',
-            ciudad: '',
-            rol: 'cliente'
-
-        }
-
-        guardarSesion()
-
-        return {
-
-            exito: true,
-            mensaje: 'Sesión de demostración iniciada.'
-
-        }
-
     }
 
-    // Actualizar los datos personales
-    function actualizarPerfil(datos) {
+    // ACTUALIZAR PERFIL
 
-        if (!usuario.value) {
+    async function actualizarPerfil(datos) {
+
+        if (!autenticado.value) {
 
             return {
+
                 exito: false,
+
                 mensaje: 'No existe una sesión activa.'
+
             }
 
         }
 
-        usuario.value = {
+        try {
 
-            ...usuario.value,
+            sesion.value =
+                await authService.actualizarPerfil(datos)
 
-            nombre: datos.nombre ?? usuario.value.nombre,
-            apellido: datos.apellido ?? usuario.value.apellido,
-            telefono: datos.telefono ?? usuario.value.telefono,
-            ciudad: datos.ciudad ?? usuario.value.ciudad
+            return {
 
-        }
+                exito: autenticado.value,
 
-        guardarSesion()
+                mensaje: autenticado.value
+                    ? 'Información actualizada correctamente.'
+                    : 'Perfil no disponible.'
 
-        return {
+            }
 
-            exito: true,
-            mensaje: 'Información actualizada correctamente.'
+        } catch (error) {
+
+            if (error.response?.status === 401) {
+
+                sesion.value = null
+
+            }
+
+            return {
+
+                exito: false,
+
+                mensaje: error.response?.data?.mensaje ||
+                    'No fue posible actualizar la información.'
+
+            }
 
         }
 
     }
 
-    // Cerrar sesión
-    function cerrarSesion() {
+    // CERRAR SESION
 
-        usuario.value = null
+    async function cerrarSesion() {
 
-        guardarSesion()
+        try {
+
+            await authService.cerrarSesion()
+
+        } catch (error) {
+
+            if (error.response?.status !== 401) {
+
+                return {
+
+                    exito: false,
+
+                    mensaje: 'No fue posible cerrar la sesión.'
+
+                }
+
+            }
+
+        }
+
+        sesion.value = null
+
+        return {
+            exito: true
+        }
 
     }
 
     return {
 
+        sesion,
         usuario,
         autenticado,
         nombreCompleto,
-        iniciarSesionDemo,
+        sesionVerificada,
+        cargando,
+        recuperarSesion,
+        autenticar,
+        iniciarSesion,
+        registrar,
+        cargarPerfil,
         actualizarPerfil,
         cerrarSesion
 

@@ -1,4 +1,3 @@
-
 <script setup>
 import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
@@ -22,16 +21,19 @@ const router = useRouter()
 const adminAuth = useAdminAuthStore()
 
 // Campos del formulario
+
 const correo = ref('')
 const contrasena = ref('')
 
 // Estados
+
 const mostrarContrasena = ref(false)
 const procesando = ref(false)
 const mensajeError = ref('')
 const errores = ref({})
 
 // Validar formulario
+
 function validarFormulario() {
 
     errores.value = {}
@@ -64,7 +66,8 @@ function validarFormulario() {
 
 }
 
-// Limpiar error de un campo
+// Limpiar error
+
 function limpiarError(campo) {
 
     delete errores.value[campo]
@@ -74,6 +77,7 @@ function limpiarError(campo) {
 }
 
 // Iniciar sesión
+
 async function iniciarSesion() {
 
     if (procesando.value) {
@@ -88,7 +92,7 @@ async function iniciarSesion() {
 
     try {
 
-        const resultado = adminAuth.iniciarSesionDemo(
+        const resultado = await adminAuth.iniciarSesion(
             correo.value,
             contrasena.value
         )
@@ -310,7 +314,7 @@ async function iniciarSesion() {
 
                 <button
                     type="button"
-                    title="Disponible al conectar el servidor"
+                    title="Funcionalidad aún no disponible"
                     disabled
                 >
                     ¿Olvidaste tu contraseña?
@@ -359,7 +363,7 @@ async function iniciarSesion() {
 
         </div>
 
-        <!-- Aviso de demostración -->
+        <!-- Información de acceso -->
 
         <div class="aviso-demo">
 
@@ -367,12 +371,11 @@ async function iniciarSesion() {
 
             <div>
 
-                <strong>Modo demostración</strong>
+                <strong>Acceso de empleados</strong>
 
                 <p>
-                    Actualmente se utilizan cuentas ficticias.
-                    La autenticación real estará disponible
-                    al conectar Spring Boot.
+                    Utiliza el correo y la contraseña
+                    asignados por la administración de PetZone.
                 </p>
 
             </div>
@@ -398,8 +401,6 @@ async function iniciarSesion() {
 </template>
 
 <style scoped>
-
-/* Contenedor */
 
 .admin-login {
     width: 100%;
@@ -626,7 +627,7 @@ async function iniciarSesion() {
     line-height: 1.6;
 }
 
-/* Aviso de demostración */
+/* Aviso de acceso */
 
 .aviso-demo {
     display: flex;

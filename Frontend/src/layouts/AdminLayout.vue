@@ -1,4 +1,3 @@
-
 <script setup>
 import {
     ref,
@@ -21,13 +20,16 @@ import {
 } from 'lucide-vue-next'
 
 // Componentes administrativos
+
 import AdminSidebar from '../components/admin/common/AdminSidebar.vue'
 import AdminHeader from '../components/admin/common/AdminHeader.vue'
 
 // Store administrativo
+
 import { useAdminAuthStore } from '../stores/adminAuth'
 
 // Estilos administrativos
+
 import '../assets/css/admin.css'
 
 const route = useRoute()
@@ -35,74 +37,103 @@ const router = useRouter()
 const adminAuth = useAdminAuthStore()
 
 // Estados del menú
+
 const colapsado = ref(false)
 const abiertoMovil = ref(false)
 const esMovil = ref(false)
 
 // Confirmación de cierre de sesión
+
 const mostrarConfirmacion = ref(false)
+const cerrandoSesion = ref(false)
 
 // Usuario autenticado
+
 const usuarioAdmin = computed(() => {
 
     if (!adminAuth.usuario) {
+
         return {
+
             nombre: '',
             apellido: '',
             correo: '',
             rol: ''
+
         }
+
     }
 
     return {
+
         ...adminAuth.usuario,
+
         rol: adminAuth.nombreRol
+
     }
 
 })
 
 // Título de la página actual
+
 const tituloActual = computed(() => {
+
     return route.meta.titulo || 'Dashboard'
+
 })
 
 // Estado del menú
+
 const menuExpandido = computed(() => {
 
     return esMovil.value
+
         ? abiertoMovil.value
+
         : !colapsado.value
 
 })
 
 // Comprobar tamaño de pantalla
+
 function comprobarPantalla() {
 
     esMovil.value = window.innerWidth <= 900
 
     if (!esMovil.value) {
+
         abiertoMovil.value = false
+
     }
 
 }
 
 // Expandir o contraer menú
+
 function alternarMenu() {
 
     if (esMovil.value) {
+
         abiertoMovil.value = !abiertoMovil.value
+
     } else {
+
         colapsado.value = !colapsado.value
+
     }
 
 }
 
 // Cerrar menú móvil
+
 function cerrarMenu() {
+
     abiertoMovil.value = false
+
 }
 
 // Solicitar cierre de sesión
+
 function solicitarCerrarSesion() {
 
     cerrarMenu()
@@ -112,32 +143,76 @@ function solicitarCerrarSesion() {
 }
 
 // Cancelar cierre de sesión
+
 function cancelarCerrarSesion() {
+
+    if (cerrandoSesion.value) {
+        return
+    }
+
     mostrarConfirmacion.value = false
+
 }
 
-// Confirmar cierre de sesión
+// Confirmar cierre de sesión real
+
 async function confirmarCerrarSesion() {
 
-    mostrarConfirmacion.value = false
+    if (cerrandoSesion.value) {
+        return
+    }
 
-    adminAuth.cerrarSesion()
+    cerrandoSesion.value = true
 
-    await router.replace({
-        name: 'admin-login'
-    })
+    try {
+
+        const resultado =
+            await adminAuth.cerrarSesion()
+
+        if (!resultado.exito) {
+
+            window.alert(resultado.mensaje)
+
+            return
+
+        }
+
+        mostrarConfirmacion.value = false
+
+        await router.replace({
+
+            name: 'admin-login'
+
+        })
+
+    } catch {
+
+        window.alert(
+            'No fue posible completar el cierre de sesión.'
+        )
+
+    } finally {
+
+        cerrandoSesion.value = false
+
+    }
 
 }
 
 // Control del teclado
+
 function manejarTeclado(evento) {
 
     if (evento.key === 'Escape') {
 
         if (mostrarConfirmacion.value) {
+
             cancelarCerrarSesion()
+
         } else {
+
             cerrarMenu()
+
         }
 
     }
@@ -145,26 +220,39 @@ function manejarTeclado(evento) {
 }
 
 // Cerrar menú al cambiar de ruta
+
 watch(
+
     () => route.fullPath,
+
     () => {
+
         cerrarMenu()
+
     }
+
 )
 
 // Eventos del navegador
+
 onMounted(() => {
 
     comprobarPantalla()
 
     window.addEventListener(
+
         'resize',
+
         comprobarPantalla
+
     )
 
     window.addEventListener(
+
         'keydown',
+
         manejarTeclado
+
     )
 
 })
@@ -172,13 +260,19 @@ onMounted(() => {
 onUnmounted(() => {
 
     window.removeEventListener(
+
         'resize',
+
         comprobarPantalla
+
     )
 
     window.removeEventListener(
+
         'keydown',
+
         manejarTeclado
+
     )
 
 })
@@ -277,9 +371,12 @@ onUnmounted(() => {
                         type="button"
                         class="btn-cerrar"
                         aria-label="Cerrar ventana"
+                        :disabled="cerrandoSesion"
                         @click="cancelarCerrarSesion"
                     >
+
                         <X :size="23" />
+
                     </button>
 
                     <div class="icono-salida">
@@ -303,8 +400,8 @@ onUnmounted(() => {
                         <Info :size="19" />
 
                         <span>
-                            El cierre de sesión administrativa
-                            no afectará tu sesión como cliente.
+                            Se cerrará tu sesión activa
+                            en PetZone de forma segura.
                         </span>
 
                     </div>
@@ -314,17 +411,27 @@ onUnmounted(() => {
                         <button
                             type="button"
                             class="admin-btn admin-btn-secundario"
+                            :disabled="cerrandoSesion"
                             @click="cancelarCerrarSesion"
                         >
+
                             Cancelar
+
                         </button>
 
                         <button
                             type="button"
                             class="admin-btn admin-btn-peligro"
+                            :disabled="cerrandoSesion"
                             @click="confirmarCerrarSesion"
                         >
-                            Cerrar sesión
+
+                            {{
+                                cerrandoSesion
+                                    ? 'Cerrando sesión...'
+                                    : 'Cerrar sesión'
+                            }}
+
                         </button>
 
                     </div>
@@ -480,6 +587,11 @@ onUnmounted(() => {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     margin-top: 25px;
+}
+
+.modal-acciones button:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
 }
 
 /* Animaciones */

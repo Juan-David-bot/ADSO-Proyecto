@@ -1,168 +1,362 @@
-
 <script setup>
-import { computed } from 'vue'
+import { ref, onMounted, computed } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import {
-    PawPrint,
-    CalendarDays,
+    Users,
+    UserRound,
+    UserRoundCheck,
     ShieldCheck,
-    Info
+    ArrowRight,
+    RefreshCw
 } from 'lucide-vue-next'
 
-// Componentes del Dashboard
-import DashboardIndicators from '../../components/admin/dashboard/DashboardIndicators.vue'
-import DashboardChart from '../../components/admin/dashboard/DashboardChart.vue'
-import DashboardActivity from '../../components/admin/dashboard/DashboardActivity.vue'
-
-// Store administrativo
 import { useAdminAuthStore } from '../../stores/adminAuth'
 
-// Datos de demostración
-import { obtenerDashboard } from '../../data/dashboardAdmin'
+import empleadoService from '../../services/empleadoService'
+import clienteService from '../../services/clienteService'
 
 const adminAuth = useAdminAuthStore()
 
-// Dashboard según el empleado autenticado
-const dashboard = computed(() => {
-    return obtenerDashboard(adminAuth.usuario)
-})
+const empleados = ref([])
+const clientes = ref([])
+const errores = ref({})
+const cargando = ref(false)
 
-// Fecha actual
-const fechaActual = new Intl.DateTimeFormat('es-CO', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-}).format(new Date())
+const puedeVerEmpleados = computed(() =>
+    adminAuth.tienePermiso('empleados.ver')
+)
+
+const puedeVerClientes = computed(() =>
+    adminAuth.tienePermiso('clientes.ver')
+)
+
+const empleadosActivos = computed(() =>
+
+    empleados.value.filter(
+        item => item.estado?.toLowerCase() === 'activo'
+    ).length
+
+)
+
+const clientesActivos = computed(() =>
+
+    clientes.value.filter(
+        item => item.estado?.toLowerCase() === 'activo'
+    ).length
+
+)
+
+function obtenerLista(datos) {
+
+    const lista = Array.isArray(datos)
+        ? datos
+        : datos?.content
+
+    if (!Array.isArray(lista)) {
+        throw new Error('Respuesta no válida.')
+    }
+
+    return lista
+
+}
+
+async function cargarDatos() {
+
+    if (cargando.value) {
+        return
+    }
+
+    cargando.value = true
+    errores.value = {}
+
+    const tareas = []
+
+    if (puedeVerEmpleados.value) {
+
+        tareas.push(
+
+            empleadoService.listar()
+
+                .then(datos => {
+
+                    empleados.value = obtenerLista(datos)
+
+                })
+
+                .catch(() => {
+
+                    errores.value.empleados =
+                        'No se pudieron consultar los empleados.'
+
+                })
+
+        )
+
+    }
+
+    if (puedeVerClientes.value) {
+
+        tareas.push(
+
+            clienteService.listar()
+
+                .then(datos => {
+
+                    clientes.value = obtenerLista(datos)
+
+                })
+
+                .catch(() => {
+
+                    errores.value.clientes =
+                        'No se pudieron consultar los clientes.'
+
+                })
+
+        )
+
+    }
+
+    await Promise.all(tareas)
+
+    cargando.value = false
+
+}
+
+onMounted(cargarDatos)
 </script>
 
 <template>
 
-    <section
-        v-if="dashboard && adminAuth.autenticado"
-        class="admin-pagina dashboard"
-    >
+    <section class="dashboard">
 
-        <!-- Encabezado -->
-
-        <div class="admin-encabezado-pagina">
+        <div class="bienvenida">
 
             <div>
 
-                <h1>Dashboard</h1>
+                <span>PANEL ADMINISTRATIVO</span>
 
-                <p>{{ dashboard.descripcion }}</p>
-
-            </div>
-
-            <div class="fecha-actual">
-
-                <CalendarDays :size="19" />
-
-                {{ fechaActual }}
-
-            </div>
-
-        </div>
-
-        <!-- Banner de bienvenida -->
-
-        <section class="banner-bienvenida">
-
-            <div class="contenido-banner">
-
-                <span class="etiqueta-banner">
-
-                    PANEL DE TRABAJO PETZONE
-
-                </span>
-
-                <h2>
-
-                    ¡Bienvenido, {{ adminAuth.usuario.nombre }}!
-
-                </h2>
+                <h1>
+                    ¡Bienvenido, {{ adminAuth.usuario?.nombre }}!
+                </h1>
 
                 <p>
 
-                    {{ dashboard.descripcion }}
+                    Desde aquí puedes administrar
+                    las cuentas de PetZone de acuerdo
+                    con tus permisos.
 
                 </p>
 
-                <div class="rol-usuario">
+            </div>
 
-                    <ShieldCheck :size="17" />
+            <ShieldCheck
+                :size="65"
+                :stroke-width="1.4"
+            />
 
-                    {{ adminAuth.nombreRol }}
+        </div>
+
+        <div class="encabezado">
+
+            <h2>Resumen general</h2>
+
+            <button
+                :disabled="cargando"
+                @click="cargarDatos"
+            >
+
+                <RefreshCw :size="17" />
+
+                {{ cargando ? 'Cargando...' : 'Actualizar' }}
+
+            </button>
+
+        </div>
+
+        <div
+            v-if="errores.empleados || errores.clientes"
+            class="alerta"
+            role="alert"
+        >
+
+            {{ errores.empleados }}
+
+            {{ errores.clientes }}
+
+        </div>
+
+        <!-- Estadísticas -->
+
+        <div class="estadisticas">
+
+            <article v-if="puedeVerEmpleados">
+
+                <Users :size="27" />
+
+                <span>Total empleados</span>
+
+                <strong>
+
+                    {{
+                        errores.empleados
+                            ? '—'
+                            : empleados.length
+                    }}
+
+                </strong>
+
+            </article>
+
+            <article v-if="puedeVerEmpleados">
+
+                <UserRoundCheck :size="27" />
+
+                <span>Empleados activos</span>
+
+                <strong>
+
+                    {{
+                        errores.empleados
+                            ? '—'
+                            : empleadosActivos
+                    }}
+
+                </strong>
+
+            </article>
+
+            <article v-if="puedeVerClientes">
+
+                <UserRound :size="27" />
+
+                <span>Total clientes</span>
+
+                <strong>
+
+                    {{
+                        errores.clientes
+                            ? '—'
+                            : clientes.length
+                    }}
+
+                </strong>
+
+            </article>
+
+            <article v-if="puedeVerClientes">
+
+                <UserRoundCheck :size="27" />
+
+                <span>Clientes activos</span>
+
+                <strong>
+
+                    {{
+                        errores.clientes
+                            ? '—'
+                            : clientesActivos
+                    }}
+
+                </strong>
+
+            </article>
+
+        </div>
+
+        <!-- Accesos rápidos -->
+
+        <h2 class="titulo-accesos">
+            Accesos rápidos
+        </h2>
+
+        <div class="accesos">
+
+            <RouterLink
+                v-if="puedeVerEmpleados"
+                to="/admin/empleados"
+                class="acceso"
+            >
+
+                <Users :size="29" />
+
+                <div>
+
+                    <strong>Gestionar empleados</strong>
+
+                    <p>
+
+                        Registrar, consultar y actualizar
+                        información del personal.
+
+                    </p>
 
                 </div>
 
-            </div>
+                <ArrowRight :size="20" />
 
-            <div class="icono-banner">
+            </RouterLink>
 
-                <PawPrint
-                    :size="95"
-                    :stroke-width="1.3"
-                />
+            <RouterLink
+                v-if="puedeVerClientes"
+                to="/admin/clientes"
+                class="acceso"
+            >
 
-            </div>
+                <UserRound :size="29" />
 
-        </section>
+                <div>
 
-        <!-- Aviso de demostración -->
+                    <strong>Gestionar clientes</strong>
 
-        <div class="aviso-demo">
+                    <p>
 
-            <Info :size="20" />
+                        Administrar las cuentas
+                        registradas en PetZone.
 
-            <p>
-                Los datos presentados son ficticios.
-                La información se adapta al rol y, cuando
-                corresponde, al empleado autenticado.
-                La conexión real se realizará mediante Spring Boot.
+                    </p>
+
+                </div>
+
+                <ArrowRight :size="20" />
+
+            </RouterLink>
+
+            <p
+                v-if="
+                    !puedeVerClientes &&
+                    !puedeVerEmpleados
+                "
+            >
+
+                No tienes módulos habilitados
+                en esta versión.
+
             </p>
 
         </div>
 
-        <!-- Indicadores -->
+        <div class="informacion">
 
-        <DashboardIndicators
-            :indicadores="dashboard.indicadores"
-        />
+            <ShieldCheck :size="23" />
 
-        <!-- Gráficas y actividades -->
+            <div>
 
-        <div class="grid-resumen">
+                <strong>
+                    PetZone — Primera versión
+                </strong>
 
-            <DashboardChart
-                :grafica="dashboard.grafica"
-            />
+                <p>
 
-            <DashboardActivity
-                :titulo="dashboard.tituloActividad"
-                :actividades="dashboard.actividades"
-            />
+                    Esta versión incluye la autenticación
+                    de usuarios y la gestión de empleados
+                    y clientes. Los demás módulos se
+                    incorporarán progresivamente.
 
-        </div>
+                </p>
 
-    </section>
-
-    <section
-        v-else
-        class="admin-pagina"
-    >
-
-        <div class="admin-tarjeta estado-vacio">
-
-            <ShieldCheck :size="42" />
-
-            <h2>Dashboard no disponible</h2>
-
-            <p>
-                No se encontró información para
-                la sesión administrativa actual.
-            </p>
+            </div>
 
         </div>
 
@@ -173,176 +367,205 @@ const fechaActual = new Intl.DateTimeFormat('es-CO', {
 <style scoped>
 
 .dashboard {
-    display: flex;
-    flex-direction: column;
-    gap: 25px;
+    color: #173B63;
 }
 
-.dashboard .admin-encabezado-pagina {
-    margin-bottom: 0;
-}
-
-/* Fecha */
-
-.fecha-actual {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 12px 16px;
-    background-color: var(--admin-blanco);
-    color: var(--admin-primario);
-    border: 1px solid var(--admin-borde);
-    border-radius: 9px;
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: capitalize;
-}
-
-/* Banner */
-
-.banner-bienvenida {
+.bienvenida {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 25px;
-    padding: 35px;
+    padding: 32px;
+    margin-bottom: 30px;
     background: linear-gradient(
-        120deg,
+        135deg,
         #173B63,
-        #315D89
+        #285783
     );
-    border-radius: 15px;
-    overflow: hidden;
-}
-
-.contenido-banner {
-    min-width: 0;
-}
-
-.etiqueta-banner {
-    display: inline-block;
-    margin-bottom: 13px;
-    color: #FFB477;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 1px;
-}
-
-.banner-bienvenida h2 {
-    margin-bottom: 13px;
     color: white;
-    font-size: clamp(25px, 3vw, 35px);
-    font-weight: 800;
-    overflow-wrap: anywhere;
+    border-radius: 15px;
 }
 
-.banner-bienvenida p {
-    max-width: 650px;
-    color: #D6E3F2;
+.bienvenida span {
+    font-size: 11px;
+    letter-spacing: 1px;
+    opacity: 0.85;
+}
+
+.bienvenida h1 {
+    font-size: 29px;
+    margin: 14px 0;
+    color: white;
+}
+
+.bienvenida p {
+    max-width: 600px;
     font-size: 14px;
     line-height: 1.8;
+    opacity: 0.9;
 }
 
-.rol-usuario {
-    display: inline-flex;
+.bienvenida svg {
+    flex-shrink: 0;
+    opacity: 0.8;
+}
+
+.encabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.encabezado h2,
+.titulo-accesos {
+    font-size: 20px;
+}
+
+.encabezado button {
+    display: flex;
     align-items: center;
     gap: 8px;
-    padding: 9px 13px;
-    margin-top: 20px;
-    background-color: rgba(255, 255, 255, 0.12);
-    color: white;
+    padding: 10px 14px;
+    background-color: white;
+    color: #173B63;
+    border: 1px solid #E2E8F0;
     border-radius: 8px;
-    font-size: 12px;
-    font-weight: 600;
+    cursor: pointer;
 }
 
-.icono-banner {
+.encabezado button:disabled {
+    opacity: 0.5;
+}
+
+.estadisticas {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.estadisticas article {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    padding: 23px;
+    background-color: white;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(15, 23, 42, 0.04);
+}
+
+.estadisticas svg {
+    color: #285783;
+}
+
+.estadisticas span {
+    color: #64748B;
+    font-size: 13px;
+}
+
+.estadisticas strong {
+    font-size: 32px;
+}
+
+.titulo-accesos {
+    margin: 30px 0 20px;
+}
+
+.accesos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.acceso {
     display: flex;
     align-items: center;
-    justify-content: center;
-    width: 145px;
-    height: 145px;
-    flex-shrink: 0;
-    background-color: rgba(255, 255, 255, 0.08);
-    color: #FFB477;
-    border-radius: 25px;
+    gap: 16px;
+    padding: 23px;
+    background-color: white;
+    color: #173B63;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    text-decoration: none;
+    transition: 0.2s;
 }
 
-/* Aviso */
+.acceso:hover {
+    border-color: #173B63;
+    transform: translateY(-2px);
+}
 
-.aviso-demo {
+.acceso > div {
+    flex: 1;
+}
+
+.acceso > svg {
+    flex-shrink: 0;
+}
+
+.acceso p {
+    font-size: 12px;
+    line-height: 1.7;
+    color: #64748B;
+    margin-top: 8px;
+}
+
+.informacion {
     display: flex;
     align-items: flex-start;
-    gap: 12px;
-    padding: 16px 20px;
+    gap: 15px;
+    margin-top: 30px;
+    padding: 22px;
     background-color: #E8EFF7;
-    color: var(--admin-primario);
-    border: 1px solid #D6E3F2;
     border-radius: 10px;
 }
 
-.aviso-demo svg {
+.informacion > svg {
     flex-shrink: 0;
 }
 
-.aviso-demo p {
-    font-size: 12px;
+.informacion p {
+    margin-top: 9px;
     line-height: 1.8;
-}
-
-/* Resumen */
-
-.grid-resumen {
-    display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-    align-items: start;
-    gap: 22px;
-}
-
-/* Estado vacío */
-
-.estado-vacio {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 15px;
-    padding: 45px 25px;
-    color: var(--admin-primario);
-    text-align: center;
-}
-
-.estado-vacio p {
-    color: var(--admin-texto-secundario);
     font-size: 13px;
-    line-height: 1.8;
 }
 
-/* Responsive */
+.alerta {
+    padding: 15px;
+    margin-bottom: 20px;
+    background-color: #FEF2F2;
+    color: #B91C1C;
+    border-radius: 8px;
+    font-size: 13px;
+}
 
-@media (max-width: 1200px) {
+@media (max-width: 1150px) {
 
-    .grid-resumen {
-        grid-template-columns: 1fr;
+    .estadisticas {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
 }
 
 @media (max-width: 600px) {
 
-    .banner-bienvenida {
-        padding: 24px;
+    .estadisticas,
+    .accesos {
+        grid-template-columns: 1fr;
     }
 
-    .icono-banner {
+    .bienvenida {
+        padding: 22px;
+    }
+
+    .bienvenida h1 {
+        font-size: 23px;
+    }
+
+    .bienvenida > svg {
         display: none;
-    }
-
-    .aviso-demo {
-        padding: 14px;
-    }
-
-    .dashboard {
-        gap: 18px;
     }
 
 }
