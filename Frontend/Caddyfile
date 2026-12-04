@@ -1,0 +1,16 @@
+:{$PORT:3000} {
+
+    encode gzip
+
+    handle /api/* {
+        reverse_proxy pleasing-alignment.railway.internal:8080 {
+            header_up X-Forwarded-Proto https
+        }
+    }
+
+    handle {
+        root * dist
+        try_files {path} /index.html
+        file_server
+    }
+}
