@@ -1,7 +1,6 @@
-
 <script setup>
-import { reactive, ref, computed } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
 import {
     Mail,
@@ -17,45 +16,37 @@ import {
 import { useAuthStore } from '../../stores/auth'
 
 const router = useRouter()
-const route = useRoute()
 const auth = useAuthStore()
 
-// Datos del formulario
+// DATOS DEL FORMULARIO
+
 const credenciales = reactive({
     correo: '',
     contrasena: ''
 })
 
-// Estados
+// ESTADOS
+
 const mostrarContrasena = ref(false)
 const procesando = ref(false)
 const errores = ref({})
 const mensaje = ref('')
 
-// Mensaje según el origen del usuario
-const avisoAcceso = computed(() => {
+// MOSTRAR U OCULTAR CONTRASEÑA
 
-    if (route.query.adopcion === '1') {
-        return 'Inicia sesión para continuar con la solicitud de adopción.'
-    }
-
-    if (route.query.cita === '1') {
-        return 'Inicia sesión para continuar con el agendamiento de tu cita veterinaria.'
-    }
-
-    return ''
-
-})
-
-// Mostrar u ocultar contraseña
 function alternarContrasena() {
-    mostrarContrasena.value = !mostrarContrasena.value
+
+    mostrarContrasena.value =
+        !mostrarContrasena.value
+
 }
 
-// Validar formulario
+// VALIDAR FORMULARIO
+
 function validarFormulario() {
 
     errores.value = {}
+    mensaje.value = ''
 
     if (!credenciales.correo.trim()) {
 
@@ -73,7 +64,7 @@ function validarFormulario() {
 
     }
 
-    if (!credenciales.contrasena.trim()) {
+    if (!credenciales.contrasena) {
 
         errores.value.contrasena =
             'Ingresa tu contraseña.'
@@ -84,14 +75,13 @@ function validarFormulario() {
 
 }
 
-// Iniciar sesión
+// INICIAR SESION REAL
+
 async function iniciarSesion() {
 
     if (procesando.value) {
         return
     }
-
-    mensaje.value = ''
 
     if (!validarFormulario()) {
         return
@@ -101,70 +91,32 @@ async function iniciarSesion() {
 
     try {
 
-        // Inicio de sesión de demostración
-        const resultado = auth.iniciarSesionDemo(
-            credenciales.correo.trim()
+        const resultado = await auth.iniciarSesion(
+            credenciales.correo.trim(),
+            credenciales.contrasena
         )
 
         if (!resultado.exito) {
 
-            mensaje.value = resultado.mensaje
+            mensaje.value =
+                resultado.mensaje ||
+                'No fue posible iniciar sesión.'
 
             return
 
         }
 
-        // Limpiar contraseña
+        // LIMPIAR CONTRASEÑA
+
         credenciales.contrasena = ''
+
         mostrarContrasena.value = false
 
-        // Redirección desde Adopciones
-        if (route.query.adopcion === '1') {
+        // REDIRECCIONAR AL INICIO
 
-            const idMascota = route.query.mascota
-
-            if (
-                typeof idMascota === 'string' &&
-                /^[1-9]\d*$/.test(idMascota)
-            ) {
-
-                await router.replace({
-
-                    name: 'solicitar-adopcion',
-
-                    params: {
-                        id: idMascota
-                    }
-
-                })
-
-            } else {
-
-                await router.replace('/adopciones')
-
-            }
-
-        // Redirección desde Veterinaria
-        } else if (route.query.cita === '1') {
-
-            await router.replace({
-
-                name: 'agendar-cita',
-
-                query: typeof route.query.servicio === 'string'
-                    ? {
-                        servicio: route.query.servicio
-                    }
-                    : {}
-
-            })
-
-        // Inicio de sesión normal
-        } else {
-
-            await router.replace('/perfil')
-
-        }
+        await router.replace({
+            name: 'inicio'
+        })
 
     } catch (error) {
 
@@ -184,11 +136,12 @@ async function iniciarSesion() {
 
 }
 
-// Recuperación de contraseña
+// RECUPERAR CONTRASEÑA
+
 function recuperarContrasena() {
 
     mensaje.value =
-        'La recuperación de contraseña estará disponible cuando conectemos el servidor.'
+        'La recuperación de contraseña aún no está disponible.'
 
 }
 </script>
@@ -201,20 +154,7 @@ function recuperarContrasena() {
         @submit.prevent="iniciarSesion"
     >
 
-        <!-- Aviso según el origen -->
-
-        <div
-            v-if="avisoAcceso"
-            class="aviso-cita"
-        >
-
-            <Info :size="21" />
-
-            <p>{{ avisoAcceso }}</p>
-
-        </div>
-
-        <!-- Correo electrónico -->
+        <!-- CORREO ELECTRONICO -->
 
         <div class="campo">
 
@@ -237,11 +177,12 @@ function recuperarContrasena() {
                     v-model="credenciales.correo"
                     type="email"
                     placeholder="correo@ejemplo.com"
-                    autocomplete="email"
+                    autocomplete="username"
+                    :disabled="procesando"
                     :aria-invalid="!!errores.correo"
                     @input="delete errores.correo"
                     required
-                >
+                />
 
             </div>
 
@@ -258,7 +199,7 @@ function recuperarContrasena() {
 
         </div>
 
-        <!-- Contraseña -->
+        <!-- CONTRASEÑA -->
 
         <div class="campo">
 
@@ -279,22 +220,27 @@ function recuperarContrasena() {
                 <input
                     id="contrasena"
                     v-model="credenciales.contrasena"
-                    :type="mostrarContrasena
-                        ? 'text'
-                        : 'password'"
+                    :type="
+                        mostrarContrasena
+                            ? 'text'
+                            : 'password'
+                    "
                     placeholder="Ingresa tu contraseña"
                     autocomplete="current-password"
+                    :disabled="procesando"
                     :aria-invalid="!!errores.contrasena"
                     @input="delete errores.contrasena"
                     required
-                >
+                />
 
                 <button
                     type="button"
                     class="btn-ver-contrasena"
-                    :aria-label="mostrarContrasena
-                        ? 'Ocultar contraseña'
-                        : 'Mostrar contraseña'"
+                    :aria-label="
+                        mostrarContrasena
+                            ? 'Ocultar contraseña'
+                            : 'Mostrar contraseña'
+                    "
                     @click="alternarContrasena"
                 >
 
@@ -325,19 +271,19 @@ function recuperarContrasena() {
 
         </div>
 
-        <!-- Opciones adicionales -->
+        <!-- OPCIONES ADICIONALES -->
 
         <div class="opciones-login">
 
             <label
                 class="recordarme"
-                title="Disponible cuando se conecte el servidor"
+                title="Funcionalidad todavía no disponible"
             >
 
                 <input
                     type="checkbox"
                     disabled
-                >
+                />
 
                 <span>Recordarme</span>
 
@@ -355,12 +301,12 @@ function recuperarContrasena() {
 
         </div>
 
-        <!-- Mensajes -->
+        <!-- MENSAJES -->
 
         <div
             v-if="mensaje"
             class="mensaje-informativo"
-            role="status"
+            role="alert"
         >
 
             <Info :size="21" />
@@ -369,7 +315,7 @@ function recuperarContrasena() {
 
         </div>
 
-        <!-- Botón de inicio de sesión -->
+        <!-- BOTON INICIAR SESION -->
 
         <button
             type="submit"
@@ -381,9 +327,11 @@ function recuperarContrasena() {
 
             <span>
 
-                {{ procesando
-                    ? 'Iniciando sesión...'
-                    : 'Iniciar sesión' }}
+                {{
+                    procesando
+                        ? 'Iniciando sesión...'
+                        : 'Iniciar sesión'
+                }}
 
             </span>
 
@@ -391,16 +339,15 @@ function recuperarContrasena() {
 
         </button>
 
-        <!-- Aviso de demostración -->
+        <!-- INFORMACION -->
 
-        <div class="aviso-demo">
+        <div class="aviso-acceso">
 
             <Info :size="17" />
 
             <p>
-                Inicio de sesión de demostración.
-                La autenticación real se habilitará
-                cuando conectemos PetZone con el servidor.
+                Inicia sesión con el correo y la contraseña
+                de tu cuenta PetZone.
             </p>
 
         </div>
@@ -418,7 +365,7 @@ function recuperarContrasena() {
     width: 100%;
 }
 
-/* Campos */
+/* CAMPOS */
 
 .campo {
     display: flex;
@@ -472,7 +419,7 @@ function recuperarContrasena() {
     pointer-events: none;
 }
 
-/* Mostrar contraseña */
+/* MOSTRAR CONTRASEÑA */
 
 .btn-ver-contrasena {
     position: absolute;
@@ -498,7 +445,7 @@ function recuperarContrasena() {
     border-radius: 4px;
 }
 
-/* Opciones adicionales */
+/* OPCIONES ADICIONALES */
 
 .opciones-login {
     display: flex;
@@ -543,7 +490,7 @@ function recuperarContrasena() {
     color: #D97732;
 }
 
-/* Validaciones */
+/* VALIDACIONES */
 
 .input-contenedor.invalido {
     border-color: #DC2626;
@@ -567,10 +514,9 @@ function recuperarContrasena() {
     flex-shrink: 0;
 }
 
-/* Mensajes */
+/* MENSAJES */
 
-.mensaje-informativo,
-.aviso-cita {
+.mensaje-informativo {
     display: flex;
     align-items: flex-start;
     gap: 10px;
@@ -581,18 +527,16 @@ function recuperarContrasena() {
     border-radius: 10px;
 }
 
-.mensaje-informativo svg,
-.aviso-cita svg {
+.mensaje-informativo svg {
     flex-shrink: 0;
 }
 
-.mensaje-informativo p,
-.aviso-cita p {
+.mensaje-informativo p {
     font-size: 12px;
     line-height: 1.8;
 }
 
-/* Botón de inicio de sesión */
+/* BOTON INICIAR SESION */
 
 .btn-login {
     display: flex;
@@ -633,9 +577,9 @@ function recuperarContrasena() {
     flex-shrink: 0;
 }
 
-/* Aviso de demostración */
+/* INFORMACION */
 
-.aviso-demo {
+.aviso-acceso {
     display: flex;
     align-items: flex-start;
     justify-content: center;
@@ -643,16 +587,16 @@ function recuperarContrasena() {
     color: var(--color-texto-secundario);
 }
 
-.aviso-demo svg {
+.aviso-acceso svg {
     flex-shrink: 0;
 }
 
-.aviso-demo p {
+.aviso-acceso p {
     font-size: 11px;
     line-height: 1.7;
 }
 
-/* Responsive */
+/* RESPONSIVE */
 
 @media (max-width: 480px) {
 

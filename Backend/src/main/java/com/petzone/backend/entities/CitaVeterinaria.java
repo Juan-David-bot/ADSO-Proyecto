@@ -54,38 +54,42 @@ public class CitaVeterinaria {
     @Column(name = "duracion_minutos", nullable = false)
     private Integer duracionMinutos;
 
-    @Column(name = "precio", nullable = false,
+    @Column(name = "precio_servicio", nullable = false,
             precision = 12, scale = 2)
     private BigDecimal precio;
 
     @Column(name = "telefono_contacto", length = 20)
     private String telefonoContacto;
 
-    @Column(name = "motivo", length = 1000)
+    @Column(name = "motivo", nullable = false, length = 1000)
     private String motivo;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "estado", nullable = false)
     private EstadoCita estado = EstadoCita.Pendiente;
 
-    @Column(name = "notificar_correo", nullable = false)
-    private boolean notificarCorreo;
-
-    @Column(name = "notificar_whatsapp", nullable = false)
-    private boolean notificarWhatsapp;
+    @Column(name = "enviar_correo", nullable = false)
+    private boolean notificarCorreo = true;
 
     @Column(name = "correo_notificacion", length = 150)
     private String correoNotificacion;
+
+    @Column(name = "enviar_whatsapp", nullable = false)
+    private boolean notificarWhatsapp = false;
 
     @Column(name = "whatsapp_notificacion", length = 20)
     private String whatsappNotificacion;
 
     @Column(name = "fecha_registro",
-            insertable = false, updatable = false)
+            nullable = false,
+            insertable = false,
+            updatable = false)
     private LocalDateTime fechaRegistro;
 
     @Column(name = "fecha_actualizacion",
-            insertable = false, updatable = false)
+            nullable = false,
+            insertable = false,
+            updatable = false)
     private LocalDateTime fechaActualizacion;
 
 }
